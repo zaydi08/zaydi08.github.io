@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zayd Ibrahim</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Zayd Ibrahim is a CS student at UIUC. Tour the pyramid to find WikiPulse, a physics engine, a basketball hoop and a very serious cat.">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+
+<!-- Icons from Bootstrap Icons (MIT) -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-linkedin" viewBox="0 0 16 16"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></symbol>
+  <symbol id="i-email" viewBox="0 0 16 16"><path d="M.05 3.555A2 2 0 0 1 2 2h12a2 2 0 0 1 1.95 1.555L8 8.414zM0 4.697v7.104l5.803-3.558zM6.761 8.83l-6.57 4.027A2 2 0 0 0 2 14h12a2 2 0 0 0 1.808-1.144l-6.57-4.027L8 9.586zm3.436-.586L16 11.801V4.697z"/></symbol>
+  <symbol id="i-resume" viewBox="0 0 16 16"><path d="M9.293 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.707A1 1 0 0 0 13.707 4L10 .293A1 1 0 0 0 9.293 0M9.5 3.5v-2l3 3h-2a1 1 0 0 1-1-1M4.5 9a.5.5 0 0 1 0-1h7a.5.5 0 0 1 0 1zM4 10.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m.5 2.5a.5.5 0 0 1 0-1h4a.5.5 0 0 1 0 1z"/></symbol>
+</svg>
+
+<header id="gate">
+  <h1>Zayd Ibrahim</h1>
+  <p>Hey, I’m Zayd, a CS student at UIUC with side interests in math and physics. My work is buried in here. The guard is a cat.</p>
+  <div class="row">
+    <button id="enter" class="main" disabled>Opening the tomb…</button>
+  </div>
+</header>
+
+<nav id="bar" hidden aria-label="Tour">
+  <i id="progress" aria-hidden="true"></i>
+  <button id="back" aria-label="Previous stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+  <div id="plate" aria-live="polite"><strong></strong><span></span></div>
+  <div id="tools"></div>
+  <button id="next" class="main"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+</nav>
+<div id="top" hidden>
+  <button id="mapbtn" aria-expanded="false" aria-controls="map">Map</button>
+  <button id="sound" aria-pressed="false">Sound off</button>
+  <span id="count" title="Hidden scarabs found">Scarabs 0 of 3</span>
+</div>
+<div id="map" hidden></div>
+<div id="tip" hidden></div>
+<div id="exits" role="group" aria-label="Ways to go"></div>
+<p id="say" role="status" hidden></p>
+<dialog id="scroll" aria-label="Scroll"><button id="shut" aria-label="Close">Close</button><div id="paper" tabindex="-1" autofocus></div></dialog>
+
+<!-- Everything a visitor can read lives here once. In the rooms, an article opens as a scroll and a section
+     with class "bit" opens as a small card. Browsers without 3D show the whole list as a plain page. -->
+<main id="plain">
+  <div class="wrap">
+  <article id="about">
+    <h2>Hey, I’m Zayd</h2>
+    <img class="me" src="img/zayd.jpg" width="1000" height="1250" alt="Zayd outdoors in a black and white patterned headscarf, under a blue sky" loading="lazy">
+    <p class="lead">I’m a CS student at UIUC with side interests in math and physics.</p>
+    <p>I qualified for the USAMO, where I earned a bronze medal, and for the AIME three times.</p>
+    <p>Two of my projects are on show here: <a href="#wiki-pulse" data-stop="wikipulse">WikiPulse</a> and <a href="#physics-engine" data-stop="physics">a physics engine</a>. There’s also <a href="#work" data-stop="work">my work</a>, and the <a href="#into" data-stop="treasury">treasury</a> holds my math trophies, favorite albums and books.</p>
+    <p class="icons">
+      <a href="https://www.linkedin.com/in/zayd-ibrahim-5a7245402/" data-icon="linkedin" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-linkedin"/></svg></a>
+      <a href="https://github.com/zaydi08" data-icon="github" aria-label="GitHub" title="GitHub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a href="mailto:zaydmi2@illinois.edu" data-icon="email" aria-label="Email" title="Email"><svg aria-hidden="true"><use href="#i-email"/></svg></a>
+      <a href="resume/Zayd-Ibrahim-Resume.pdf" data-icon="resume" aria-label="Resume" title="Resume" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-resume"/></svg></a>
+    </p>
+  </article>
+
+  <article id="wiki-pulse">
+    <h2>WikiPulse</h2>
+    <p class="lead">Spots breaking news from Wikipedia edits as they happen.</p>
+    <img src="img/wikipulse.jpg" width="1400" height="933" alt="The WikiPulse dashboard, with live edits as moving dots beside a list of trending articles" loading="lazy">
+    <p>When something big happens, people rush to update Wikipedia. WikiPulse reads every edit, learns how busy each article normally is, and raises an alert when a crowd shows up. It’s built with Go, Kafka, PostgreSQL, Redis and React.</p>
+    <dl>
+      <div><dt>81 min</dt><dd>ahead of Hacker News on one story, 10 December 2026</dd></div>
+      <div><dt>0.3 s</dt><dd>median time from a live edit to the database</dd></div>
+      <div><dt>84%</dt><dd>of alerts were real events, a first estimate from one day and 25 alerts</dd></div>
+    </dl>
+    <p class="links"><a class="go" href="#wiki-pulse" data-stop="wikipulse">Try the demo</a> <a class="go" href="https://github.com/zaydi08/WikiPulse">Code on GitHub</a></p>
+  </article>
+
+  <article id="physics-engine">
+    <h2>Physics engine</h2>
+    <p class="lead">A real-time 3D rigid-body engine, written from scratch in C++23.</p>
+    <img src="img/sandbox.jpg" width="1400" height="836" alt="The engine's sandbox, where an explosion scatters a pyramid of boxes beside a row of dominoes" loading="lazy">
+    <p>It handles collisions, friction, stacking and explosions. The falling stones, the basketballs and the penalties in this pyramid all run on it, compiled to WebAssembly.</p>
+    <dl>
+      <div><dt>45×</dt><dd>faster than the first version: 2,048 resting boxes went from 27.5 ms a step to 0.61 ms on an Apple M5 Pro</dd></div>
+      <div><dt>Identical</dt><dd>results, bit for bit, however many threads solve the scene</dd></div>
+    </dl>
+    <blockquote>What I cannot create, I do not understand.<cite>Richard Feynman</cite></blockquote>
+    <p class="links"><a class="go" href="#physics-engine" data-stop="physics">Try the demo</a> <a class="go" href="https://github.com/zaydi08/physics-engine">Code on GitHub</a></p>
+  </article>
+
+  <article id="into">
+    <h2>What I’m into</h2>
+    <section id="mbdtf" class="bit">
+      <img src="img/album-mbdtf.jpg" alt="Album cover: a small pixelated painting on red" loading="lazy">
+      <div>
+        <h3>My Beautiful Dark Twisted Fantasy</h3>
+        <p class="when">Kanye West, 2010</p>
+        <p>My favorite artist. “Power,” “Runaway” and “All of the Lights” are all on this one.</p>
+      </div>
+    </section>
+    <section id="too-late" class="bit">
+      <img src="img/album-too-late.jpg" alt="Album cover: the title handwritten in black on white" loading="lazy">
+      <div>
+        <h3>If You’re Reading This It’s Too Late</h3>
+        <p class="when">Drake, 2015</p>
+        <p>It came out with no warning and still went to number one. The title would also work over a tomb door.</p>
+      </div>
+    </section>
+    <section id="miseducation" class="bit">
+      <img src="img/album-miseducation.jpg" alt="Album cover: a portrait carved into a wooden school desk" loading="lazy">
+      <div>
+        <h3>The Miseducation of Lauryn Hill</h3>
+        <p class="when">Lauryn Hill, 1998</p>
+        <p>Lauryn Hill’s only solo studio album. It was the first hip-hop album to win Album of the Year at the Grammys.</p>
+      </div>
+    </section>
+    <section id="rodeo" class="bit">
+      <img src="img/album-rodeo.jpg" alt="Album cover: an action figure of Travis Scott" loading="lazy">
+      <div>
+        <h3>Rodeo</h3>
+        <p class="when">Travis Scott, 2015</p>
+        <p>Travis Scott’s first studio album, narrated by T.I. “Antidote” and “90210” are on it.</p>
+      </div>
+    </section>
+    <section id="harry-potter" class="bit">
+      <img src="img/book-harry-potter.jpg" alt="Book cover: Harry on a broomstick under a stone arch" loading="lazy">
+      <div>
+        <h3>Harry Potter and the Sorcerer’s Stone</h3>
+        <p class="when">J.K. Rowling</p>
+        <p>The first of seven. I love everything Harry Potter, and my house is Ravenclaw.</p>
+      </div>
+    </section>
+    <section id="1984" class="bit">
+      <img src="img/book-1984.jpg" alt="Book cover: a blue eye on red, with 1984 in the pupil" loading="lazy">
+      <div>
+        <h3>1984</h3>
+        <p class="when">George Orwell, 1949</p>
+        <p>Big Brother watches everyone, and the past gets rewritten every day. That eye would fit right in down here.</p>
+      </div>
+    </section>
+    <section id="animal-farm" class="bit">
+      <img src="img/book-animal-farm.jpg" alt="Book cover: a red pig in front of a windmill" loading="lazy">
+      <div>
+        <h3>Animal Farm</h3>
+        <p class="when">George Orwell, 1945</p>
+        <p>The animals throw out the farmer, and then the pigs move into the house. A short book about how a revolution goes wrong.</p>
+      </div>
+    </section>
+    <section id="zero-to-one" class="bit">
+      <img src="img/book-zero-to-one.jpg" alt="Book cover: the title in black and white on blue" loading="lazy">
+      <div>
+        <h3>Zero to One</h3>
+        <p class="when">Peter Thiel with Blake Masters, 2014</p>
+        <p>Notes on startups that began as a class at Stanford. The idea is to build something new instead of copying what already works.</p>
+      </div>
+    </section>
+  </article>
+
+  <article id="work">
+    <h2>Work</h2>
+    <section id="pulsar" class="bit">
+      <div>
+        <h3>Pulsar Microelectronics</h3>
+        <p class="when">Software engineering intern, May to August 2026, remote</p>
+        <p>I built the meeting-room scheduler that more than 50 managers use. It connects to Microsoft Teams and Zoom, and it can’t double-book a room.</p>
+        <p>I also automated offer letters and produced more than 2,500 of them.</p>
+      </div>
+    </section>
+    <section id="cs-128" class="bit">
+      <div>
+        <h3>CS 128, University of Illinois</h3>
+        <p class="when">Teaching assistant, December 2026 to now</p>
+        <p>I hold weekly office hours for more than 20 students on C++ pointers, memory, classes and templates, and help them track down segfaults and leaks.</p>
+      </div>
+    </section>
+    <section id="stray-studios" class="bit">
+      <div>
+        <h3>Stray Studios</h3>
+        <p class="when">Freelance web developer, January 2026 to now, remote</p>
+        <p>I’ve built and launched Django sites for five small businesses at $500 each, and worked with the owners on the design. Customer leads went up 30%.</p>
+      </div>
+    </section>
+    <p class="links"><a class="go" href="resume/Zayd-Ibrahim-Resume.pdf" target="_blank" rel="noopener">Full resume</a></p>
+  </article>
+
+  <article id="math">
+    <h2>Math</h2>
+    <section id="usamo" class="bit">
+      <div>
+        <h3>USAMO</h3>
+        <p class="when">Qualifier and bronze medalist</p>
+        <p>The USA Mathematical Olympiad is invitation only. It’s six problems over two days, and every answer is a full proof.</p>
+      </div>
+    </section>
+    <section id="aime" class="bit">
+      <div>
+        <h3>AIME</h3>
+        <p class="when">Qualified three times</p>
+        <p>The American Invitational Mathematics Examination is 15 problems in three hours. You get in by placing near the top of an earlier contest, the AMC.</p>
+      </div>
+    </section>
+  </article>
+
+  <article id="opinions">
+    <h2>Carved in stone</h2>
+    <blockquote>Carpe diem.</blockquote>
+    <blockquote>The price of discipline is always less than the pain of regret.<cite>Nido R. Qubein</cite></blockquote>
+    <blockquote>We must know. We will know.<cite>David Hilbert</cite></blockquote>
+    <blockquote>Wit beyond measure is man’s greatest treasure.<cite>Ravenclaw</cite></blockquote>
+    <blockquote>It is our choices, Harry, that show what we truly are, far more than our abilities.<cite>Albus Dumbledore</cite></blockquote>
+  </article>
+
+  <article id="contact">
+    <h2>Say hello</h2>
+    <p>zaydmi2@illinois.edu</p>
+    <p class="icons">
+      <a href="https://www.linkedin.com/in/zayd-ibrahim-5a7245402/" data-icon="linkedin" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-linkedin"/></svg></a>
+      <a href="https://github.com/zaydi08" data-icon="github" aria-label="GitHub" title="GitHub" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a href="mailto:zaydmi2@illinois.edu" data-icon="email" aria-label="Email" title="Email"><svg aria-hidden="true"><use href="#i-email"/></svg></a>
+      <a href="resume/Zayd-Ibrahim-Resume.pdf" data-icon="resume" aria-label="Resume" title="Resume" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-resume"/></svg></a>
+    </p>
+  </article>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

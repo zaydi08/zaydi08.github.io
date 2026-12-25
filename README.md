@@ -1,0 +1,28 @@
+# zaydi08.github.io
+
+A guided 3D tour of a pyramid. Plain HTML, CSS and JavaScript with no build step.
+
+Run it locally with any static server, for example `npx http-server`, and open the address it prints.
+GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to `main` to update the site.
+
+| To change | Edit |
+|---|---|
+| Anything a visitor reads in a scroll or a card | the articles in `index.html` (each `section` is one card) |
+| Stops, captions and the cat's lines | the top of `js/main.js` |
+| Rooms, paintings, furniture | `js/world.js` |
+| WikiPulse's well | `js/well.js` |
+| Project hall | `js/projects.js` |
+| Treasury (math, music, books) | `js/den.js`, list of pictures in `js/art.js` |
+| Photo and covers | `img/` (replace a file and keep its name) |
+| How the quotes are cut into the walls | `js/quotes.js` |
+| Gold contact icons in the tomb | the links in `#contact` in `index.html`, and `js/links.js` |
+| Builders’ yard (work) | `js/work.js` |
+| Portrait, camel, summit | `js/more.js` |
+| The stones | `js/stones.js` |
+| Hoops and penalties | `js/play.js` |
+
+`lib/engine.js` is github.com/zaydi08/physics-engine compiled to WebAssembly. Rebuild it with
+`native/build.sh path/to/physics-engine` (needs Emscripten; built with 4.0.10).
+
+`data.json` holds edits recorded by WikiPulse, without usernames. On a normal web host the well connects
+to Wikimedia's live feed instead, and falls back to the recording if that is unavailable.
