@@ -8,7 +8,7 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | To change | Edit |
 |---|---|
 | Anything a visitor reads in a scroll or a card | the articles in `index.html` (each `section` is one card) |
-| Stops, captions and the cat's lines | the top of `js/main.js` |
+| Stops, captions, the mummy's fun facts and the cat's lines | the top of `js/main.js` |
 | Rooms, paintings, furniture | `js/world.js` |
 | WikiPulse's well | `js/well.js` |
 | Project hall | `js/projects.js` |

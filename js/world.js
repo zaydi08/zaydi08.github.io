@@ -309,13 +309,14 @@ export function buildWorld(scene) {
   box(2.4, 1, .7, M.lapis, 0, .5, .95, dj); box(2.5, .1, .8, M.gold, 0, 1.03, .95, dj);
   part.decks = [-.65, .65].map(x => { const d = mesh(new THREE.CylinderGeometry(.33, .33, .04, 28), M.basalt, x, 1.1, .95, dj); box(.1, .05, .1, M.red, .2, .02, 0, d); return d; });
   decal(texture(glyph('𓃠', INK.gold), { repeat: false }), .8, .8, 0, .5, 1.31, 0, dj);
+  touch(mesh(new THREE.BoxGeometry(2.6, 2.6, 2), new THREE.MeshBasicMaterial({ visible: false }), 0, 1.3, .4, dj), 'Fun fact', 'fact').castShadow = false;
   const ball = mesh(new THREE.IcosahedronGeometry(.5, 3), new THREE.MeshStandardMaterial({ color: 0xffe2a0, metalness: 1, roughness: .15, flatShading: true, emissive: 0x6b4a10 }), 15, 3.55, -46);
   const spotGeo = new THREE.PlaneGeometry(.42, .42), spots = new THREE.InstancedMesh(spotGeo, new THREE.MeshBasicMaterial({ map: T.glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 90); inside.add(spots);
   spots.frustumCulled = false;
   for (let i = 0; i < 90; i++) spots.setColorAt(i, new THREE.Color(pick([0xff5a3c, 0x3cd8c8, 0xffc23c, 0x4f86ff])));
 
   // ---------- Hidden scarabs ----------
-  const scarabs = [[-7.1, .3, -33.5, .8], [33.9, .25, -6.1, -2.4], [28, .22, -41.5, -.03]].map(([x, y, z, r], i) => {
+  const scarabs = [[-5, .3, -31, .5], [33.9, .25, -6.1, -2.4], [28, .22, -41.5, -.03]].map(([x, y, z, r], i) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = r; inside.add(g);
     mesh(new THREE.SphereGeometry(.2, 22, 16), M.gold, 0, 0, 0, g).scale.set(.85, .6, 1.15); mesh(new THREE.SphereGeometry(.11, 16, 12), M.lapis, 0, 0, .24, g).scale.set(1.2, .7, .8);
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const l = mesh(new THREE.CapsuleGeometry(.018, .16, 4, 8), M.gold, s * .2, -.06, .14 - k * .14, g); l.rotation.z = s * 1.1; l.rotation.y = s * (k - 1) * .5; }

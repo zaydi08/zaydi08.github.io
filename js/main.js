@@ -23,7 +23,17 @@ const STOPS = [
   { id: 'treasury', name: 'The treasury', text: 'What I’m into. Pick a wall.', node: 'treasury', look: [-24, 2.7, -43.2] },
   { id: 'burial', name: 'Burial chamber', text: 'Open the sarcophagus to find my links.', node: 'tomb', look: [0, 1.5, -47.6] },
   { id: 'summit', name: 'The summit', text: 'Best view in Egypt. The stars will talk if you ask.', node: 'summit', look: [7.5 - .8 * 20, 59.2, -35 - .6 * 20] },
-  { id: 'secret', name: 'The afterparty', text: 'You found all three. Welcome to the party.', node: 'secret', look: [15.5, 2.25, -46], hidden: true },
+  { id: 'secret', name: 'The afterparty', text: 'You found all three. Tap the DJ for fun facts about me.', node: 'secret', look: [15.5, 2.25, -46], hidden: true },
+];
+// The mummy DJ says one of these per tap, in this order.
+const FACTS = [
+  'My favorite programming language is C++.',
+  'I scored 13/15 on the 2026 AIME.',
+  'My favorite artist is Kanye West.',
+  'I was born in Cairo, Egypt.',
+  'I speak English, Arabic and Spanish.',
+  'I’ve been playing soccer since I was 3 years old, and my idol is Mohamed Salah.',
+  'You can catch me at a weekly basketball run.',
 ];
 const CAT = ['The cat allows it.', 'The cat has reviewed your code. The cat has notes.', 'The cat was worshipped here once. It has not forgotten.', 'The cat knows where the scarabs are. It will not be telling you.', 'You have petted the cat enough. The cat disagrees.'];
 
@@ -174,6 +184,7 @@ async function start() {
     if (s.id === 'physics') { b('Read about it', () => act('physics-engine')); if (stones) { b('Blast', () => stones.blast()); b(stones.floating() ? 'Gravity on' : 'Gravity off', e => { e.textContent = stones.gravity() ? 'Gravity on' : 'Gravity off'; }); b('Rebuild', () => stones.rebuild()); } }
     if (s.id === 'work') { b('Pulsar', () => act('pulsar')); b('CS 128', () => act('cs-128')); b('Stray Studios', () => act('stray-studios')); b('Weigh a resume', () => act('weigh')); }
     if (s.id === 'burial') { if (lidGo) { $('plate').children[1].textContent = 'Pick one to say hello.'; W.links.all.forEach(L => { const a = L.a.cloneNode(true); a.className = 'icon'; T.append(a); }); } else b('Open it', () => act('contact'), 'lead'); }
+    if (s.id === 'secret') b('Fun fact', () => act('fact'), 'lead');
     if (s.id === 'summit') b('Ask the stars', () => act('stars'));
     const last = n === list.length - 1; $('next').children[0].textContent = last ? 'Start over' : 'Next'; $('next').setAttribute('aria-label', last ? 'Back to the first room' : 'Next stop');
     $('progress').style.width = `${n / (list.length - 1) * 100}%`;
@@ -196,13 +207,14 @@ async function start() {
 
   // ---------- Things you can touch ----------
   let sayT; const hush = () => { $('say').hidden = true; };
-  function say(t, ms = 5200) { $('say').textContent = t; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(hush, ms); }
+  function say(t, ms = 5200) { if (!FACTS.includes(t)) delete $('say').dataset.label; $('say').textContent = t; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(hush, ms); }
   function scroll(node, small) { $('paper').replaceChildren(node); $('scroll').classList.toggle('card', !!small); if (!$('scroll').open) $('scroll').showModal(); $('scroll').scrollTop = 0; sound.stone(small ? .2 : .4); }
   $('shut').onclick = () => $('scroll').close();
   $('scroll').onclick = e => { if (e.target === $('scroll')) $('scroll').close(); };
   $('paper').addEventListener('click', e => { const a = e.target.closest('a[data-stop]'); if (a) { e.preventDefault(); $('scroll').close(); go(byId(a.dataset.stop)); } });
-  let lidT = 0, lidGo = 0, pets = 0, weighed = 0;
+  let lidT = 0, lidGo = 0, pets = 0, facts = 0, weighed = 0;
   function act(a, i) {
+    if (a === 'fact') { sound.chime(); const n = facts++ % FACTS.length; $('say').dataset.label = `Fun fact ${n + 1} of ${FACTS.length}`; return say(FACTS[n], 8000); }
     if (a === 'cat') { say(CAT[pets++ % CAT.length]); sound.purr(); return; }
     if (a === 'scarab') return take(i);
     if (a === 'hoop' || a === 'goal') return play?.shoot(a, ray.ray);
