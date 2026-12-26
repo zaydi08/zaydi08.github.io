@@ -36,12 +36,11 @@ const RIDE = [
 // The mummy DJ says one of these per tap, in this order.
 const FACTS = [
   'My favorite programming language is C++.',
-  'I scored 13/15 on the 2026 AIME.',
   'My favorite artist is Kanye West.',
   'I was born in Cairo, Egypt.',
   'I speak English, Arabic and Spanish.',
   'I’ve been playing soccer since I was 3 years old, and my idol is Mohamed Salah.',
-  'You can catch me at a weekly basketball run.',
+  'You can catch me at the Cat Hollow Tuesday basketball runs.',
 ];
 const CAT = ['The cat allows it.', 'The cat has reviewed your code. The cat has notes.', 'The cat was worshipped here once. It has not forgotten.', 'The cat knows where the scarabs are. It will not be telling you.', 'You have petted the cat enough. The cat disagrees.'];
 
