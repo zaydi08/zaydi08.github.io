@@ -45,7 +45,7 @@ const FACTS = [
 const CAT = ['The cat allows it.', 'The cat has reviewed your code. The cat has notes.', 'The cat was worshipped here once. It has not forgotten.', 'The cat knows where the scarabs are. It will not be telling you.', 'You have petted the cat enough. The cat disagrees.'];
 
 const MASTER = ['The station master has checked your ticket. It is a leaf. It will do.', 'The 3 o’clock cart left in 2560 BC. The next one is yours.', 'Keep your paws inside the cart.'];
-const SOON = ['Something is glowing in there. The builder says two more weeks. It always says two more weeks.', 'You knocked. Something knocked back.'];
+const SOON = ['Something is glowing in there. The builder says two more weeks.', 'You knocked. Something knocked back.'];
 
 // Each verdict tips the scales: 1 lifts the feather, -1 lifts the resume
 const VERDICTS = [[1, 'Heavier than a feather. The scales would like an interview.'], [-1, 'Lighter than a feather. Too many buzzwords, not enough stone.'], [1, 'This one lists C++. The scales are listening.'], [-1, 'The feather has more experience.']];
