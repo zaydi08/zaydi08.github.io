@@ -16,7 +16,9 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | Photo and covers | `img/` (replace a file and keep its name) |
 | How the quotes are cut into the walls | `js/quotes.js` |
 | Gold contact icons in the tomb | the links in `#contact` in `index.html`, and `js/links.js` |
-| Builders’ yard (work) | `js/work.js` |
+| The mine: names and dates at each stop | `RIDE` at the top of `js/main.js` |
+| The mine: what stands in the yard and at each stop | `js/work.js` |
+| The mine: route, tunnel and cart | `js/mine.js` (`TRACK` and `HALTS`) |
 | Portrait, camel, summit | `js/more.js` |
 | The stones | `js/stones.js` |
 | Hoops and penalties | `js/play.js` |

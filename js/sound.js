@@ -19,6 +19,7 @@ export const sound = {
     on = !on; ac.resume(); master.gain.linearRampToValueAtTime(on ? .8 : 0, ac.currentTime + .1); return on;
   },
   steps(dur) { if (on) for (let t = .3; t < dur - .4; t += .46) noise(.13, 420, .3, t); },
+  rails(dur) { if (on) { for (let t = 0; t < dur - .2; t += .2) noise(.34, 150, .4 * Math.sin(Math.PI * Math.min(1, t / dur + .06)), t); for (let t = .5; t < dur - .5; t += .34) { noise(.05, 1500, .13, t); noise(.05, 1100, .11, t + .09); } } },
   stone(d) { if (on) noise(d, 190, 1.1, 0, 3); },
   thud(g) { if (on) noise(.22, 260, Math.min(1, g), 0, 2); },
   chime() { if (on) [660, 880, 1320].forEach((f, i) => tone(f, 1.2, .14, i * .11)); },

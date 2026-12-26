@@ -21,7 +21,7 @@ export const ROOMS = {
   wikiway: { x: [26.5, 29.5], z: [-18.5, -17], h: 3.6, open: 'ns' },
   well:   { x: [21, 35], z: [-17, -5], h: 7.2, d: [['n', 28, 3, 3.6]], fancy: 1 },
   west:   { x: [-13, -8], z: [-26.5, -23.5], h: 3.6, open: 'ew' },
-  work:   { x: [-26, -13], z: [-31.5, -18.5], h: 6, d: [['e', -25, 3, 3.6]], fancy: 1 },
+  work:   { x: [-26, -13], z: [-31.5, -18.5], h: 6, d: [['e', -25, 3, 3.6], ['w', -25, 3, 3.6]], fancy: 1 },
   north:  { x: [-1.5, 1.5], z: [-40, -34], h: 3.6, open: 'ns', d: [['w', -37.1, 2.4, 3]] },
   side:   { x: [-8, -1.5], z: [-38.3, -35.9], h: 3.2, open: 'ew' },
   treasury: { x: [-28, -8], z: [-49, -34.6], h: 7, d: [['e', -37.1, 2.4, 3]], fancy: 1 },
@@ -141,7 +141,7 @@ export function buildWorld(scene) {
   doorway(0, -34, 'n', 3, 3.6, 'Burial chamber');
   doorway(-8, -25, 'w', 3, 3.6, 'Work'); doorway(8, -25, 'e', 3, 3.6, 'Projects'); doorway(0, -16, 's', 3.4, 3.7, 'Way out');
   doorway(28, -31.5, 'n', 3, 3.6, 'Physics engine'); doorway(28, -18.5, 's', 3, 3.6, 'WikiPulse');
-  doorway(13, -25, 'w', 3, 3.6, 'Way back'); doorway(-13, -25, 'e', 3, 3.6, 'Way back'); doorway(28, -33, 's', 3, 3.6, 'Way back'); doorway(28, -17, 'n', 3, 3.6, 'Way back'); doorway(-8, -37.1, 'e', 2.4, 3, 'Way back');
+  doorway(13, -25, 'w', 3, 3.6, 'Way back'); doorway(-13, -25, 'e', 3, 3.6, 'Way back'); doorway(-26, -25, 'w', 3, 3.6, 'All aboard'); doorway(28, -33, 's', 3, 3.6, 'Way back'); doorway(28, -17, 'n', 3, 3.6, 'Way back'); doorway(-8, -37.1, 'e', 2.4, 3, 'Way back');
 
   // ---------- The cat ----------
   function cat(scale = 1) {
@@ -351,7 +351,7 @@ export function buildWorld(scene) {
   for (const x of [22.3, 33.7]) brazier(x, -15.9); for (const x of [23.7, 32.3]) torch(x, 3.3, -5, 's'); torch(21, 3, -11.4, 'w'); torch(35, 3, -11.4, 'e');
   torch(-6.5, 2.5, -46.2, 'w'); torch(9.5, 3, -49, 'w'); torch(9.5, 3, -43, 'w');
 
-  const more = buildMore({ T, M, inside, outside, mesh, box, decal, touch, torch, brazier, cat, carve }), work = buildWork({ M, inside, mesh, box, decal, touch, torch, brazier, cat }); flush();
+  const more = buildMore({ T, M, inside, outside, mesh, box, decal, touch, torch, brazier, cat, carve }), work = buildWork({ T, M, scene, inside, mesh, box, decal, touch, torch, torches, brazier, cat, solid }); flush();
   outdoors({ T, M, outside, mesh, box, cat, torches, decal, solid });
 
   // ---------- Fire ----------

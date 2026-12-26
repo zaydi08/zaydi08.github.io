@@ -19,11 +19,19 @@ const STOPS = [
   { id: 'projects', name: 'The project hall', text: 'Two things I built, one on each side.', node: 'projects', look: [24, 2.7, -25] },
   { id: 'wikipulse', name: 'WikiPulse', text: 'Each light is a real Wikipedia edit.', inside: 'projects', node: 'well', look: [28, 2.95, -10.4] },
   { id: 'physics', name: 'Physics engine', text: 'Tap the pyramid to throw a stone at it.', inside: 'projects', node: 'stones', look: [28, 2.2, -41.5] },
-  { id: 'work', name: 'The builders’ yard', text: 'Where I’ve worked. Tap one to read about it.', node: 'work', look: [-20.6, 2, -25] },
+  { id: 'work', name: 'The mine', text: 'Hop in the cart. It stops at every job I’ve had.', node: 'work', look: [-20.6, 1.9, -25] },
   { id: 'treasury', name: 'The treasury', text: 'What I’m into. Pick a wall.', node: 'treasury', look: [-24, 2.7, -43.2] },
   { id: 'burial', name: 'Burial chamber', text: 'Open the sarcophagus to find my links.', node: 'tomb', look: [0, 1.5, -47.6] },
   { id: 'summit', name: 'The summit', text: 'Best view in Egypt. The stars will talk if you ask.', node: 'summit', look: [7.5 - .8 * 20, 59.2, -35 - .6 * 20] },
   { id: 'secret', name: 'The afterparty', text: 'You found all three. Tap the DJ for fun facts about me.', node: 'secret', look: [15.5, 2.25, -46], hidden: true },
+];
+// Where the mine cart stops, in order. `scroll` is the card in index.html it opens.
+const RIDE = [
+  { name: 'The mine' },
+  { name: 'Stray Studios', text: 'Freelance web developer. January 2026 to now.', scroll: 'stray-studios' },
+  { name: 'Pulsar Microelectronics', text: 'Software engineering intern. May to August 2026.', scroll: 'pulsar' },
+  { name: 'CS 128', text: 'Teaching assistant, University of Illinois. December 2026 to now.', scroll: 'cs-128' },
+  { name: 'Coming next', text: 'Still digging this one.' },
 ];
 // The mummy DJ says one of these per tap, in this order.
 const FACTS = [
@@ -36,6 +44,9 @@ const FACTS = [
   'You can catch me at a weekly basketball run.',
 ];
 const CAT = ['The cat allows it.', 'The cat has reviewed your code. The cat has notes.', 'The cat was worshipped here once. It has not forgotten.', 'The cat knows where the scarabs are. It will not be telling you.', 'You have petted the cat enough. The cat disagrees.'];
+
+const MASTER = ['The station master has checked your ticket. It is a leaf. It will do.', 'The 3 o’clock cart left in 2560 BC. The next one is yours.', 'Keep your paws inside the cart.'];
+const SOON = ['Something is glowing in there. The builder says two more weeks. It always says two more weeks.', 'You knocked. Something knocked back.'];
 
 // Each verdict tips the scales: 1 lifts the feather, -1 lifts the resume
 const VERDICTS = [[1, 'Heavier than a feather. The scales would like an interview.'], [-1, 'Lighter than a feather. Too many buzzwords, not enough stone.'], [1, 'This one lists C++. The scales are listening.'], [-1, 'The feather has more experience.']];
@@ -78,6 +89,8 @@ async function start() {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.5, 2.1, 8, 32, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float y;varying vec3 n,v;void main(){y=uv.y;vec4 q=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-q.xyz);gl_Position=projectionMatrix*q;}', fragmentShader: 'varying float y;varying vec3 n,v;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.78,.48)*f*(.05+.2*y),1.);}' }));
   scene.add(shaft);
   const BEAMS = { hall: [0, 8, -24.6, 230], projects: [24.4, 7, -25, 150], wikipulse: [28, 7.2, -10.4, 60], physics: [29.4, 8.4, -40.4, 250], work: [-20.6, 6, -25, 150], treasury: [-18, 7, -41.8, 260], burial: [0, 5.6, -46.4, 120], secret: [14.5, 4.9, -46, 60] };
+  // The cave roof over a stop in the mine. `k` fades the light in.
+  function caveLight(n, k = 1) { const a = W.work.looks[n], f = W.work.mine.halts[n]; W.work.mine.seat(f, beam.position); beam.target.position.copy(a).y -= .6; beam.position.lerp(a, n === 4 ? .3 : .42).y += 2.1; beam.angle = .78; beam.intensity = 34 * k; shaft.visible = false; }
   function setBeam(id) { const b = BEAMS[id]; beam.intensity = b ? b[3] : 0; shaft.visible = !!b && id !== 'secret'; if (b) { beam.position.set(b[0], b[1] - .05, b[2]); beam.target.position.set(b[0] - (id === 'physics' ? 1.6 : 0), 0, b[2] - (id === 'physics' ? 1.4 : .4)); beam.angle = id === 'physics' ? .72 : .45; shaft.position.set(b[0], b[1] / 2, b[2]); shaft.scale.set(id === 'physics' ? 1.7 : 1, b[1] / 8, id === 'physics' ? 1.7 : 1); } }
 
   // Dust in the air
@@ -98,7 +111,9 @@ async function start() {
   }
   function go(i) {
     const s = STOPS[i]; if (!s || (s.hidden && !open)) return;
+    while (trip?.mine) trip.done();
     if (trip) trip.done();
+    if (car) return i === here ? rideTo(0) : hopOff(() => go(i));
     if (spot === s.node) { turn.x = turn.y = 0; return; }
     $('gate').classList.toggle('gone', i !== 0); $('map').hidden = true; $('mapbtn').setAttribute('aria-expanded', false); hush();
     $('bar').hidden = $('top').hidden = i === 0; $('tools').replaceChildren();
@@ -113,7 +128,38 @@ async function start() {
     trip = { to: i, curve, len, t: 0, dur: Math.min(node === 'summit' || spot === 'summit' ? 11 : 7.5, 1.4 + len / 7.5), from: gaze(), look: target.clone().sub(pts.at(-1)).normalize(), done };
     sound.steps(trip.dur);
   }
+  // ---------- The mine cart ----------
+  let car = 0, fade = 0; // `car` is the stop the visitor is sitting at. 0 means on foot.
+  const mine = W.work.mine, seat = V();
+  function rideTo(n) {
+    while (trip) trip.done();
+    if (n === car) return; hush(); clearExits(); swivel = null; $('map').hidden = true; $('mapbtn').setAttribute('aria-expanded', false);
+    if (calm) return arrive(n);
+    $('tools').replaceChildren(); $('plate').children[0].textContent = n ? RIDE[n].name : 'Back to the yard'; $('plate').children[1].textContent = n ? 'Hold on to your hat…' : 'Going up…'; $('next').children[0].textContent = 'Skip'; $('next').setAttribute('aria-label', 'Skip the ride');
+    if (car) return roll(n);
+    sound.thud(.5); hop(mine.seat(mine.halts[0], seat), V(-1, -.08, 0), 1.25, n, () => roll(n));
+  }
+  // A short move that keeps looking the same way, for climbing in and out
+  function hop(to, look, dur, n, done) { const mid = pos.clone().lerp(to, .55); mid.y = Math.max(pos.y, to.y) + .28; const curve = new THREE.CatmullRomCurve3([pos.clone(), mid, to.clone()]); trip = { mine: true, steady: true, n, to: here, curve, len: curve.getLength(), t: 0, dur, from: gaze(), look: look.clone().normalize(), done }; }
+  function roll(n) {
+    const a = mine.at, b = mine.halts[n], len = Math.abs(b - a), end = mine.seat(b, V());
+    trip = { mine: true, ride: true, n, to: here, a, b, t: 0, dur: Math.min(11, 1.8 + len / 8), from: gaze(), look: n ? W.work.looks[n].clone().sub(end).normalize() : V(-1, -.05, 0).normalize(), done: () => arrive(n) };
+    sound.rails(trip.dur);
+  }
+  function arrive(n) {
+    trip = null; mine.place(mine.halts[n]); turn.x = turn.y = turn.vx = turn.vy = 0;
+    if (!n) { car = 0; nook = null; if (calm) return finish(here); mine.seat(mine.halts[0], pos); setBeam('work'); return hop(at[here], V(...STOPS[here].look).sub(at[here]), 1.3, 0, () => finish(here)); }
+    car = n; nook = 'stop' + n; mine.seat(mine.halts[n], pos); aim.copy(W.work.looks[n]); caveLight(n); plate(); signs();
+  }
+  // Leaving the mine from the bottom: cut to black, then walk out of the yard
+  function hopOff(then) {
+    const out = () => { trip = null; car = 0; nook = null; mine.place(mine.halts[0]); pos.copy(at[here]); camera.position.copy(pos); camera.lookAt(0, 1.7, -25); setBeam('work'); fade = 1; then(); };
+    hush(); clearExits(); swivel = null; if (calm) { fade = 0; return out(); }
+    $('tools').replaceChildren(); $('map').hidden = true; trip = { cut: true, to: here, t: 0, dur: .45, from: gaze(), done: out };
+  }
+  const riding = () => STOPS[here].id === 'work' && (!trip || trip.mine);
   function finish(i) {
+    if (car || mine.at !== mine.halts[0]) { car = 0; mine.place(mine.halts[0]); }
     trip = null; here = i; nook = null; spot = STOPS[i].node; pos.copy(at[i]); aim.set(...STOPS[i].look); turn.x = turn.y = turn.vx = turn.vy = 0; swivel = null;
     const s = STOPS[i]; setBeam(s.id); plate();
     if (i) try { history.replaceState(null, '', '#' + s.id); } catch {}
@@ -170,7 +216,7 @@ async function start() {
   }
 
   function plate() {
-    const s = STOPS[here], N = NOOKS[nook], list = shown(), n = list.indexOf(s), T = $('tools');
+    const s = STOPS[here], N = car ? RIDE[car] : NOOKS[nook], list = shown(), n = list.indexOf(s), T = $('tools');
     $('plate').children[0].textContent = N?.name || s.name; $('plate').children[1].textContent = N ? N.text + (nook.startsWith('den') && camera.aspect < 1 ? ' Drag to look along the wall.' : '') : s.text || '';
     T.replaceChildren();
     const b = (t, f, cls = '') => { const e = document.createElement('button'); e.textContent = t; e.className = cls; e.onclick = () => f(e); T.append(e); };
@@ -182,24 +228,27 @@ async function start() {
     if (nook === 'portrait') b('Step back', () => go(here));
     if (s.id === 'wikipulse') { b('Read about it', () => act('wiki-pulse')); b('Replay a breaking story', () => wellRoom.burst()); }
     if (s.id === 'physics') { b('Read about it', () => act('physics-engine')); if (stones) { b('Blast', () => stones.blast()); b(stones.floating() ? 'Gravity on' : 'Gravity off', e => { e.textContent = stones.gravity() ? 'Gravity on' : 'Gravity off'; }); b('Rebuild', () => stones.rebuild()); } }
-    if (s.id === 'work') { b('Pulsar', () => act('pulsar')); b('CS 128', () => act('cs-128')); b('Stray Studios', () => act('stray-studios')); b('Weigh a resume', () => act('weigh')); }
+    if (s.id === 'work' && !car) { b('Hop in', () => rideTo(1), 'lead small'); b('Weigh a resume', () => act('weigh')); }
+    if (car && N.scroll) b('Read about it', () => act(N.scroll));
+    if (car === 4) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
     if (s.id === 'burial') { if (lidGo) { $('plate').children[1].textContent = 'Pick one to say hello.'; W.links.all.forEach(L => { const a = L.a.cloneNode(true); a.className = 'icon'; T.append(a); }); } else b('Open it', () => act('contact'), 'lead'); }
     if (s.id === 'secret') b('Fun fact', () => act('fact'), 'lead');
     if (s.id === 'summit') b('Ask the stars', () => act('stars'));
-    const last = n === list.length - 1; $('next').children[0].textContent = last ? 'Start over' : 'Next'; $('next').setAttribute('aria-label', last ? 'Back to the first room' : 'Next stop');
-    $('progress').style.width = `${n / (list.length - 1) * 100}%`;
+    const last = n === list.length - 1; $('next').children[0].textContent = last ? 'Start over' : s.id === 'work' && !car ? 'Hop in' : car && car < 4 ? 'Ride on' : 'Next'; $('next').setAttribute('aria-label', last ? 'Back to the first room' : s.id === 'work' && !car ? 'Hop in the mine cart' : 'Next stop');
+    $('progress').style.width = `${(n + car / 5) / (list.length - 1) * 100}%`;
     drawMap();
   }
-  $('next').onclick = () => { const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[n === l.length - 1 ? 1 : n + 1])); };
-  $('back').onclick = () => { const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[Math.max(0, n - 1)])); };
+  $('next').onclick = () => { if (riding()) { if (trip) { while (trip) trip.done(); return; } if (car < 4) return rideTo(car + 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[n === l.length - 1 ? 1 : n + 1])); };
+  $('back').onclick = () => { if (riding()) { const k = trip ? trip.n : car; if (k) return rideTo(k - 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[Math.max(0, n - 1)])); };
   $('enter').onclick = () => go(1);
 
   // ---------- Map ----------
-  const PLAIN = { hall: 'About me', projects: 'What I’ve built', work: 'Work', treasury: 'Math, music, books', burial: 'Contact' };
+  const PLAIN = { hall: 'About me', projects: 'What I’ve built', work: 'Where I’ve worked', treasury: 'Math, music, books', burial: 'Contact' };
+  const LINE = `<path d="M${mine.path.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#7b4d28" stroke-width="1.3" stroke-dasharray="1.6 1.1"/>${mine.stops.slice(1).map(p => `<circle cx="${p[0]}" cy="${p[2]}" r="1.9" fill="#1f4f95"/>`).join('')}`;
   function drawMap() {
     const r = Object.entries(ROOMS).filter(([k]) => open || !['crack', 'secret'].includes(k)).map(([k, { x, z }]) => `<rect x="${x[0]}" y="${z[0]}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', tomb: '#173f86', treasury: '#8a3f7a', secret: '#4f7f3a', work: '#1f4f95', projects: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
     const p = here && STOPS[here].id !== 'summit' ? pos : { x: 0, z: STOPS[here].id === 'summit' ? -42 : 1 };
-    $('map').innerHTML = `<svg viewBox="-30 -54 68 60" role="img" aria-label="Floor plan of the pyramid">${r}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
+    $('map').innerHTML = `<svg viewBox="-69 -58 107 64" role="img" aria-label="Floor plan of the pyramid">${r}${LINE}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
   }
   $('map').onclick = e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
   $('mapbtn').onclick = () => { const h = ($('map').hidden = !$('map').hidden); $('mapbtn').setAttribute('aria-expanded', !h); };
@@ -212,7 +261,7 @@ async function start() {
   $('shut').onclick = () => $('scroll').close();
   $('scroll').onclick = e => { if (e.target === $('scroll')) $('scroll').close(); };
   $('paper').addEventListener('click', e => { const a = e.target.closest('a[data-stop]'); if (a) { e.preventDefault(); $('scroll').close(); go(byId(a.dataset.stop)); } });
-  let lidT = 0, lidGo = 0, pets = 0, facts = 0, weighed = 0;
+  let lidT = 0, lidGo = 0, pets = 0, facts = 0, weighed = 0, knocks = 0, chats = 0;
   function act(a, i) {
     if (a === 'fact') { sound.chime(); const n = facts++ % FACTS.length; $('say').dataset.label = `Fun fact ${n + 1} of ${FACTS.length}`; return say(FACTS[n], 8000); }
     if (a === 'cat') { say(CAT[pets++ % CAT.length]); sound.purr(); return; }
@@ -223,6 +272,9 @@ async function start() {
     if (a === 'goto') return go(byId(i));
     if (a === 'nook') return visit(i);
     if (a === 'next') return say('Reserved for the next project. The cat is holding the spot.');
+    if (a === 'ride') return rideTo(i);
+    if (a === 'soon') { sound.stone(.5); return say(SOON[knocks++ % SOON.length]); }
+    if (a === 'master') { sound.purr(); return say(MASTER[chats++ % MASTER.length]); }
     if (a === 'weigh') { const [side, t] = VERDICTS[weighed++ % VERDICTS.length]; W.work.weigh(side); sound.stone(.3); return say(t); }
     if (a === 'fractions') return scroll(fractions());
     if (a === 'stars') return W.summit.toggle() ? say('The ancients saw gods up here. I see other things.') : hush();
@@ -302,6 +354,7 @@ async function start() {
   const REGION = { well: 'wikipulse', wikiway: 'wikipulse', stones: 'physics', physway: 'physics', projects: 'projects', east: 'projects', work: 'work', west: 'work', hall: 'hall', entry: 'hall', tomb: 'burial', north: 'burial', treasury: 'treasury', side: 'treasury', secret: 'secret' };
   const PAIR = { wikiway: 'projects', physway: 'projects', east: 'hall', west: 'hall', north: 'hall', side: 'burial' };
   function door(p) {
+    if (car) return false; if (STOPS[here].id === 'work' && p.x < -25.7) { rideTo(1); return true; }
     const id = STOPS[here].id, k = Object.keys(REGION).find(k => { const r = ROOMS[k]; return p.x > r.x[0] - .05 && p.x < r.x[1] + .05 && p.z > r.z[0] - .05 && p.z < r.z[1] + .05; }); if (!k || id === 'summit') return false;
     const to = REGION[k] === id ? PAIR[k] : REGION[k]; if (!to || to === id) return false; go(byId(to)); return true;
   }
@@ -315,18 +368,28 @@ async function start() {
   function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .8 ? 78 : w / h < 1.3 ? 68 : 58; camera.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
   const fogIn = new THREE.FogExp2(0x1c0f07, .021), fogOut = new THREE.Fog(0xc98a58, 70, 420), look = V(), tmp = V(), mat = new THREE.Object3D();
+  let faded = 0; const caveLight2 = (n, k) => n ? caveLight(n, k) : (setBeam('work'), beam.intensity *= k);
   const ease = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 
   function frame(dt) {
     time += dt;
     if (trip) {
-      const s = trip; s.t = Math.min(1, s.t + dt / s.dur); const k = ease(s.t);
+      const s = trip; s.t = Math.min(1, s.t + dt / s.dur); const k = ease(s.t); let tip = 0;
+      if (s.cut) { fade = s.t; look.copy(s.from); }
+      else if (s.ride) {
+        const q = s.t * s.t * (3 - 2 * s.t), d = s.a + (s.b - s.a) * q, v = 4 * s.t * (1 - s.t), a = Math.min(1, s.t * 4), b = Math.max(0, (s.t - .66) / .34);
+        mine.place(d); mine.seat(d, pos); pos.y += (Math.sin(d * 8.7) * .011 + Math.sin(d * 3.1) * .008) * v; tip = mine.bend(d) * .22 * v;
+        look.copy(mine.ahead(d)).sub(pos).normalize().lerp(s.from, 1 - a * a * (3 - 2 * a)).lerp(s.look, b * b * (3 - 2 * b)).normalize();
+        // The cart's lantern lights the way, then hands over to the cave
+        if (s.t > .9) caveLight2(s.n, (s.t - .9) * 10); else { mine.lantern(d, beam.position); beam.target.position.copy(mine.ahead(d + 5)); beam.angle = .62; beam.intensity = 90 * Math.min(1, s.t * 8) * Math.min(1, (.9 - s.t) * 7); shaft.visible = false; }
+      } else {
       s.curve.getPointAt(k, pos); if (!calm) pos.y += Math.sin(k * s.len * 2.1) * .035 * Math.min(1, (1 - Math.abs(k * 2 - 1)) * 6);
       s.curve.getPointAt(Math.min(1, k + 3.2 / s.len), look).sub(pos); look.y *= .5; if (look.lengthSq() < .3) look.copy(s.last || s.from); else s.last = look.clone().normalize(); look.normalize();
       const end = s.look, a = Math.min(1, s.t * 4), b = Math.max(0, (s.t - .72) / .28);
-      look.lerp(s.from, 1 - a * a * (3 - 2 * a)).lerp(end, b * b * (3 - 2 * b)).normalize();
+      if (s.steady) look.copy(s.from).lerp(end, k); else look.lerp(s.from, 1 - a * a * (3 - 2 * a)).lerp(end, b * b * (3 - 2 * b)); look.normalize();
+      }
       if (s.t >= 1) s.done();
-      camera.position.copy(pos); camera.lookAt(tmp.copy(pos).add(look));
+      camera.position.copy(pos); camera.lookAt(tmp.copy(pos).add(look)); if (tip) camera.rotateZ(tip);
     } else {
       if (down || calm && swivel === null) swivel = null; else if (swivel !== null) { turn.x += (swivel - turn.x) * (calm ? 1 : Math.min(1, dt * 7)); if (Math.abs(swivel - turn.x) < .01) swivel = null; }
       camera.position.copy(pos);
@@ -338,9 +401,11 @@ async function start() {
     const z = camera.position.z, out = z > -14 && (z > 1 || !trip || STOPS[trip.to].id === 'gate' || z > -6);
     const facing = -camera.matrixWorld.elements[10];
     const high = camera.position.y > 7.9 && z < 20 && (spot === 'summit' || camera.position.y > 9);
-    W.outside.visible = high || z > 3 || (z > -20 && facing > 0 && Math.abs(camera.position.x) < 4); W.inside.visible = !high; scene.fog = high || z > 2.5 ? fogOut : fogIn; scene.background = null; const out2 = high || z > 2.5; renderer.setClearColor(out2 ? 0x12303a : 0x0d0603);
+    W.outside.visible = high || z > 3 || (z > -20 && facing > 0 && Math.abs(camera.position.x) < 4); const deep = Math.min(1, Math.max(0, (-1 - camera.position.y) / 3)); W.inside.visible = !high && camera.position.y > -3.4; mine.group.visible = !high && z < -5 && camera.position.x < 5 && (z > -34 || !!car || !!trip?.mine); scene.fog = high || z > 2.5 ? fogOut : fogIn; scene.background = null; const out2 = high || z > 2.5; renderer.setClearColor(out2 ? 0x12303a : 0x0d0603);
     hemi.intensity = out2 ? 1.2 : .95; hemi.color.set(out2 ? 0xa8bcd0 : 0xc3cfe6); hemi.groundColor.set(out2 ? 0x6a4526 : 0x8a7360);
-    if (trip) { shaft.visible = false; beam.intensity *= 1 - Math.min(1, dt * 3); if (trip.t > .6 && BEAMS[STOPS[trip.to].id]) { setBeam(STOPS[trip.to].id); beam.intensity *= (trip.t - .6) / .4; } }
+    hemi.intensity -= .5 * deep;
+    if (!trip?.cut && fade) fade = Math.max(0, fade - dt * 2.2); if (fade !== faded) $('cut').style.opacity = faded = fade;
+    if (trip && !trip.mine && !trip.cut) { shaft.visible = false; beam.intensity *= 1 - Math.min(1, dt * 3); if (trip.t > .6 && BEAMS[STOPS[trip.to].id]) { setBeam(STOPS[trip.to].id); beam.intensity *= (trip.t - .6) / .4; } }
 
     // A handful of real lights, always at the nearest flames
     const near = W.torches.filter(t => t.k > .3).map(t => ({ t, d: t.p.distanceToSquared(camera.position) + (tmp.copy(t.p).sub(camera.position).dot(gazeV) < 0 ? 60 : 0) })).sort((a, b) => a.d - b.d).slice(0, lamps.length).map(n => n.t);
@@ -364,7 +429,7 @@ async function start() {
     W.fire.material.uniforms.t.value = W.water.material.uniforms.t.value = W.sky.material.uniforms.t.value = time;
     dust.position.set(0, 0, 0); const c = camera.position; dust.visible = z < 2 && !high;
     if (dust.visible) { for (let i = 0; i < N; i++) { const k = i * 3; dp[k] += Math.sin(time * .3 + i) * dt * .05; dp[k + 1] += dt * .03 * (1 + (i % 3)); for (let a = 0; a < 3; a++) { const o = c.getComponent(a) - 7; dp[k + a] = ((((dp[k + a] - o) % 14) + 14) % 14) + o; } } dust.geometry.attributes.position.needsUpdate = true; }
-    for (const b of [W.boss, W.guard, W.den.keeper, W.projects.kit, W.summit.cat]) { tmp.copy(c); b.worldToLocal(tmp); const h = b.userData.head, y = Math.max(-1.1, Math.min(1.1, Math.atan2(tmp.x, tmp.z))); h.rotation.y += (y - h.rotation.y) * Math.min(1, dt * 2.5); const bl = (time + b.position.x) % 4.7 < .14 ? .08 : .72; b.userData.eyes.forEach(e => { e.scale.y = bl; }); }
+    for (const b of [W.boss, W.guard, W.den.keeper, W.projects.kit, W.summit.cat, ...(mine.group.visible ? W.work.cats : [])]) { tmp.copy(c); b.worldToLocal(tmp); const h = b.userData.head, y = Math.max(-1.1, Math.min(1.1, Math.atan2(tmp.x, tmp.z))); h.rotation.y += (y - h.rotation.y) * Math.min(1, dt * 2.5); const bl = (time + b.position.x) % 4.7 < .14 ? .08 : .72; b.userData.eyes.forEach(e => { e.scale.y = bl; }); }
     W.scarabs.forEach((s, i) => { s.position.y = [.3, .25, .22][i] + Math.sin(time * 1.6 + i) * .02; });
     lidT += (lidGo - lidT) * Math.min(1, dt * 1.6); W.lid.position.x = lidT * 1.35; W.lid.rotation.z = -lidT * .12; W.inner.material.opacity = lidT; W.links.frame(dt, time, lidT, camera, over, calm); setShine(calm ? -1 : time * .16 % 1.9 - .4);
     const so = open ? 1 : 0; W.slab.position.y += (-so * 3 - W.slab.position.y) * Math.min(1, dt * .9);
@@ -378,7 +443,7 @@ async function start() {
         mat.position.set(o.x + dx * t, o.y + dy * t, o.z + dz * t); mat.rotation.set(t + .03 === ty ? Math.PI / 2 * (dy > 0 ? 1 : -1) : 0, t + .03 === tx ? (dx > 0 ? -1 : 1) * Math.PI / 2 : dz > 0 ? Math.PI : 0, 0); mat.updateMatrix(); W.spots.setMatrixAt(i, mat.matrix); }
       W.spots.instanceMatrix.needsUpdate = true;
     }
-    if (!high && z < -5) { if (camera.position.x > 7 && z > -34) W.projects.frame(dt, time); if (camera.position.x < -7 && z > -34) W.work.frame(dt); } W.summit.frame(dt); if (doors.length) placeExits();
+    if (!high && z < -5) { if (camera.position.x > 7 && z > -34) W.projects.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time); } W.summit.frame(dt); if (doors.length) placeExits();
     wellRoom.frame(dt, camera, time); stones?.frame(dt, camera); play?.frame(dt, camera, time);
     renderer.render(scene, camera);
   }
@@ -400,7 +465,7 @@ async function start() {
     last = now; frame(dt);
   }
   requestAnimationFrame(loop);
-  Object.assign(window, { tomb: { go, visit, frame, act, take, turn, renderer, W, wellRoom, finish, STOPS, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
+  Object.assign(window, { tomb: { go, visit, frame, act, take, turn, renderer, W, wellRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
 }
 
 start().catch(e => { console.warn('3D view unavailable', e); plain(); });
