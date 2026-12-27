@@ -22,6 +22,7 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | The mine: route, tunnel and cart | `js/mine.js` (`TRACK` and `HALTS`) |
 | Portrait, camel, summit | `js/more.js` |
 | The stones | `js/stones.js` |
+| Background music | `native/heist.py` composes `audio/heist.mp3` (`python3 native/heist.py`, needs numpy and ffmpeg); its loudness is `MUSIC` in `js/sound.js` |
 | Hoops and penalties | `js/play.js` |
 
 `lib/engine.js` is github.com/zaydi08/physics-engine compiled to WebAssembly. Rebuild it with
