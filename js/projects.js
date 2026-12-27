@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { sign, mural, glyph, canvas, texture, rnd, pick, INK } from './textures.js';
 import { plane } from './flyover.js';
+import { findPoster } from './find.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), std = o => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
 const NORTH = -31.5, SOUTH = -18.5, EAST = 33;
@@ -34,9 +35,8 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
   globe.add(new THREE.Points(G, new THREE.PointsMaterial({ map: T.glow, size: .11, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
 
   // Straight on: Flyover, with a spot beside it saved for what comes next
-  const shot = poster('img/flyover.jpg', 3.3, 2.2, EAST, 3.75, -29.55, 'e', 'Read about Flyover', 'flyover').geometry.attributes.uv, crop = { u: [.21, .715], v: [.36, .865] }; // only the sound, not the whole window
-  for (let i = 0; i < shot.count; i++) shot.setXY(i, crop.u[shot.getX(i) > .5 ? 1 : 0], crop.v[shot.getY(i) > .5 ? 1 : 0]);
-  head('Flyover', 'Estimates where a recording was made', EAST - .03, -29.55, 'e', 3.3, 2.0);
+  poster(findPoster(), 3.3, 2.2, EAST, 3.75, -29.55, 'e', 'Read about Flyover', 'flyover');
+  head('Flyover', 'Placed a real video by its planes', EAST - .03, -29.55, 'e', 3.3, 2.0);
   decal(mural(1500, 1000, (g, w) => {
     for (let i = 0; i < 5; i++) g.drawImage(glyph(['𓀀', '𓀙', '𓉴', '𓀗', '𓀃'][i], [INK.red, INK.blue, INK.gold, INK.teal, INK.red][i], INK.dark, 512), 95 + i * 262, 310, 262, 380);
     g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '110px Bevan'; g.fillText('Things I’ve built', w / 2, 210); g.font = '600 64px Zilla'; g.fillText('There’s a working demo in every room.', w / 2, 850, w - 160);

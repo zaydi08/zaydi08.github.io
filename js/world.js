@@ -237,7 +237,7 @@ export function buildWorld(scene) {
       c=mix(c,c.brg*1.5+vec3(.5,.2,0.),heat);gl_FragColor=vec4(c*smoothstep(2.62,2.3,r)+.02,1.);}` }));
   water.rotation.x = -Math.PI / 2; water.position.set(well.x, .42, well.z); inside.add(water);
   const poster = (url, w, h, x, y, z, side, label, act, name) => {
-    const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const t = url.isTexture ? url : new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = turn[side]; inside.add(g);
     box(w + .3, h + .3, .14, M.gold, 0, 0, .05, g);
     const pic = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55, roughness: .6 }), 0, 0, .13, g); pic.castShadow = false;

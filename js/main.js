@@ -58,12 +58,12 @@ const NODE = {
   hall: [0, 1.85, -17.4], hw: [-2, 1.7, -23.4], he: [2, 1.7, -23.4], hn: [-2.3, 1.7, -28], doorW: [-7, 1.7, -25], doorE: [7, 1.7, -25], doorN: [0, 1.7, -32.5], portrait: [-1, 2.15, -30.1],
   projects: [13.9, 2.2, -25], turnLeft: [23.8, 2.3, -21.4], turnRight: [23.8, 2.3, -28.6], fork: [27.6, 1.9, -25], doorP: [28, 1.7, -31.2], stones: [28, 2.3, -34], doorQ: [28, 1.7, -18.8], well: [28, 2.1, -16.4], straight: [23.4, 2.3, -25], doorF: [33.2, 1.9, -25], flyover: [35.6, 3.6, -25],
   work: [-13.9, 2.05, -25], bend: [-.3, 1.7, -36.4], side: [-5, 1.7, -37.1], north: [0, 1.7, -38], tomb: [0, 3.1, -41.3], crack: [5, 1.8, -45.4], secret: [10.6, 1.8, -46],
-  treasury: [-9.2, 2.3, -38], denMath: [-17.6, 2.35, -37.4], denMusic: [-17.6, 2.6, -41.8], denBooks: [-18.6, 2.75, -45.6],
+  treasury: [-9.2, 2.3, -38], flyFind: [43.4, 3.3, -25.2], denMath: [-17.6, 2.35, -37.4], denMusic: [-17.6, 2.6, -41.8], denBooks: [-18.6, 2.75, -45.6],
 };
 const LINKS = `start-path path-gate gate-entry entry-hall path-climb1 climb1-climb2 climb2-climb3 climb3-summit
   hall-hw hall-he hw-doorW he-doorE hw-hn he-doorN hn-doorN doorW-hn doorE-doorN hw-portrait hn-portrait
   doorE-projects projects-turnLeft projects-turnRight turnLeft-turnRight turnLeft-fork turnRight-fork fork-doorP doorP-stones fork-doorQ doorQ-well
-  projects-straight straight-doorF fork-doorF doorF-flyover straight-turnLeft straight-turnRight straight-fork
+  projects-straight straight-doorF fork-doorF doorF-flyover flyover-flyFind straight-turnLeft straight-turnRight straight-fork
   doorW-work doorN-bend bend-north bend-side side-treasury north-tomb tomb-crack crack-secret
   treasury-denMath treasury-denMusic treasury-denBooks denMath-denMusic denMusic-denBooks denMath-denBooks`.split(/\s+/).map(l => l.split('-'));
 STOPS[0].node = 'start';
@@ -206,7 +206,8 @@ async function start() {
     portrait: { room: 'hall', button: 'Portrait', text: 'The pharaoh himself. Photographed, not painted.', look: [-8, 3.25, -30.1] },
     turnLeft: { room: 'projects', button: 'Turn left', name: 'Physics engine', text: '3D rigid bodies, from scratch in C++23.', look: [24.6, 2.75, -31.5], tall: [22.3, 2.75, -31.5], demo: 'physics', scroll: 'physics-engine' },
     turnRight: { room: 'projects', button: 'Turn right', name: 'WikiPulse', text: 'Spots breaking news from Wikipedia edits.', look: [24.6, 2.75, -18.5], tall: [22.3, 2.75, -18.5], demo: 'wikipulse', scroll: 'wiki-pulse' },
-    straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Estimates where a recording was made, from the planes in it.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', scroll: 'flyover' },
+    straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Placed a real video, about 90 m off, by the planes overhead.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', scroll: 'flyover' },
+    flyFind: { room: 'flyover', button: 'See its real find', name: 'Oyster Bay, New York', text: 'All it had was the sound, the date and “mainland US”.', look: [43.4, 2.9, -31.9], back: [43.4, 3.1, -20.6] },
     denMath: { room: 'treasury', button: 'Math', text: 'Tap a trophy, or take a shot.', look: [-17.6, 2.95, -49], tall: [-17, 2.95, -49], back: [-17, 2.35, -35.3] },
     denMusic: { room: 'treasury', button: 'Music', text: 'Four albums I love. Tap one.', look: [-28, 2.75, -41.8], back: [-12, 2.6, -41.8] },
     denBooks: { room: 'treasury', button: 'Books', text: 'Tap a book.', look: [-18.6, 3.1, -34.6], tall: [-18.7, 3.1, -34.6], back: [-17, 2.75, -47] },
@@ -227,11 +228,12 @@ async function start() {
     if (s.id === 'hall' && !N) b('About me', () => act('about'));
     if (nook === 'denMath') { b('USAMO', () => act('usamo')); b('AIME', () => act('aime')); }
     if (nook === 'denMath' && play) { b('Shoot a hoop', () => { face(W.den.RIM); play.shoot('hoop'); }); b('Take a penalty', () => { face(W.den.GOAL); play.shoot('goal'); }); }
-    for (const [k, q] of Object.entries(NOOKS)) if (q.room === s.id && k !== nook) b(q.button, () => visit(k));
+    for (const [k, q] of Object.entries(NOOKS)) if (q.room === s.id && k !== nook && k !== 'flyFind') b(q.button, () => visit(k));
     if (nook === 'portrait') b('Step back', () => go(here));
     if (s.id === 'wikipulse') { b('Read about it', () => act('wiki-pulse')); b('Replay a breaking story', () => wellRoom.burst()); }
     if (s.id === 'physics') { b('Read about it', () => act('physics-engine')); if (stones) { b('Blast', () => stones.blast()); b(stones.floating() ? 'Gravity on' : 'Gravity off', e => { e.textContent = stones.gravity() ? 'Gravity on' : 'Gravity off'; }); b('Rebuild', () => stones.rebuild()); } }
-    if (s.id === 'flyover') { $('plate').children[1].textContent = flyRoom.text; if (flyRoom.found) b('Hide again', () => flyRoom.hide(), 'lead'); else if (flyRoom.left) { b(flyRoom.left === 5 ? 'Send a plane' : 'Send another plane', () => flyRoom.send(), 'lead'); T.lastChild.disabled = flyRoom.busy; } b('Read about it', () => act('flyover')); }
+    if (nook === 'flyFind') { b('Read about it', () => act('oyster-bay'), 'lead'); b('Back to the sand', () => go(here)); }
+    if (s.id === 'flyover' && !nook) { $('plate').children[1].textContent = flyRoom.text; if (flyRoom.found) b('Hide again', () => flyRoom.hide(), 'lead'); else if (flyRoom.left) { b(flyRoom.left === 5 ? 'Send a plane' : 'Send another plane', () => flyRoom.send(), 'lead'); T.lastChild.disabled = flyRoom.busy; } b(NOOKS.flyFind.button, () => visit('flyFind')); b('Read about it', () => act('flyover')); }
     if (s.id === 'work' && !car) { b('Hop in', () => rideTo(1), 'lead small'); b('Weigh a resume', () => act('weigh')); }
     if (car && N.scroll) b('Read about it', () => act(N.scroll));
     if (car === 4) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
@@ -261,7 +263,7 @@ async function start() {
   // ---------- Things you can touch ----------
   let sayT; const hush = () => { $('say').hidden = true; };
   function say(t, ms = 5200) { if (!FACTS.includes(t)) delete $('say').dataset.label; $('say').textContent = t; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(hush, ms); }
-  function scroll(node, small) { $('paper').replaceChildren(node); $('scroll').classList.toggle('card', !!small); if (!$('scroll').open) $('scroll').showModal(); $('scroll').scrollTop = 0; sound.stone(small ? .2 : .4); }
+  function scroll(node, small) { $('paper').replaceChildren(node); $('scroll').classList.toggle('card', !!small); if (!$('scroll').open) $('scroll').showModal(); $('scroll').scrollTop = $('paper').scrollTop = 0; sound.stone(small ? .2 : .4); }
   $('shut').onclick = () => $('scroll').close();
   $('scroll').onclick = e => { if (e.target === $('scroll')) $('scroll').close(); };
   $('paper').addEventListener('click', e => { const a = e.target.closest('a[data-stop]'); if (a) { e.preventDefault(); $('scroll').close(); go(byId(a.dataset.stop)); } });
@@ -275,6 +277,7 @@ async function start() {
     if (a === 'snitch') { sound.chime(); play?.dodge(); return say('Caught it. 150 points to Ravenclaw.'); }
     if (a === 'goto') return go(byId(i));
     if (a === 'dig') return STOPS[here].id === 'flyover' ? flyRoom.dig(ray.ray) : go(byId('flyover')); // seen through the doorway, it leads in
+    if (a === 'find') return STOPS[here].id !== 'flyover' ? go(byId('flyover')) : nook === 'flyFind' ? act('oyster-bay') : visit('flyFind');
     if (a === 'nook') return visit(i);
     if (a === 'next') return say('Reserved for the next project. The cat is holding the spot.');
     if (a === 'ride') return rideTo(i);

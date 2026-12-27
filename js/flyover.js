@@ -3,6 +3,7 @@
 // (github.com/zaydi08/flyover): three numbers per pass, every place compared, then a check against luck.
 import * as THREE from '../lib/three.module.min.js';
 import { canvas, texture, fbm, mural, glyph, column, INK } from './textures.js';
+import { findSlab, WIDE, TALL } from './find.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), std = o => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
 const C = V(42.6, .34, -25), R = 3.1;         // the sand: its centre and radius in the room
@@ -48,17 +49,22 @@ export function buildFlyover({ M, far, mesh, box, decal, touch, torch, cat }) {
   const W = 7.4, H = 3.1, slab = canvas(1480, 620), slabMap = texture(slab, { repeat: false });
   box(.16, H + .34, W + .34, M.gold, 47.95, 3.3, C.z, far); decal(slabMap, W, H, 47.86, 3.3, C.z, 'e', far, { transparent: false, emissive: 0xffffff, emissiveMap: slabMap, emissiveIntensity: .85 });
 
-  // Painted falcons, and one bird no scribe can explain
-  const sky = flip => mural(1500, 900, (g, w) => {
+  // On the left wall, the real video it placed
+  const real = findSlab(), rw = 7.4, rh = rw * TALL / WIDE, rx = 43.4, ry = 3.45; // the torch on this wall is just left of it
+  box(rw + .34, rh + .34, .16, M.gold, rx, ry, -31.95, far); touch(decal(real.map, rw, rh, rx, ry, -31.86, 'n', far, { transparent: false, emissive: 0xffffff, emissiveMap: real.map, emissiveIntensity: .85 }), 'The real video it placed', 'find');
+  const ping = mesh(new THREE.RingGeometry(.92, 1, 48), new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), rx + (real.x / WIDE - .5) * rw, ry + (.5 - real.y / TALL) * rh, -31.84, far); ping.castShadow = ping.receiveShadow = false;
+
+  // Painted falcons on the right, and one bird no scribe can explain
+  const sky = mural(1500, 900, (g, w) => {
     column(g, 120, 130, 9); column(g, w - 120, 130, 9);
-    for (let i = 0; i < 4; i++) { const x = 235 + i * 262, odd = i === (flip ? 2 : 1); if (!odd) { g.drawImage(glyph('𓅃', [INK.red, INK.teal, INK.blue, INK.gold][i], INK.dark, 512), x, 330, 250, 300); continue; }
+    for (let i = 0; i < 4; i++) { const x = 235 + i * 262, odd = i === 2; if (!odd) { g.drawImage(glyph('𓅃', [INK.red, INK.teal, INK.blue, INK.gold][i], INK.dark, 512), x, 330, 250, 300); continue; }
       g.save(); g.translate(x + 125, 480); g.lineWidth = 9; g.strokeStyle = INK.dark; g.fillStyle = INK.gold; const part = f => { g.beginPath(); f(); g.fill(); g.stroke(); };
       g.fillStyle = INK.red; part(() => { g.moveTo(-20, -18); g.lineTo(28, -18); g.lineTo(-22, -112); g.lineTo(-52, -112); g.closePath(); }); part(() => { g.moveTo(-112, -14); g.lineTo(-84, -14); g.lineTo(-112, -74); g.lineTo(-128, -74); g.closePath(); });
       g.fillStyle = INK.gold; part(() => g.ellipse(0, 0, 122, 27, 0, 0, 7)); g.fillStyle = INK.blue; part(() => { g.moveTo(-14, 8); g.lineTo(36, 8); g.lineTo(-28, 118); g.lineTo(-60, 118); g.closePath(); }); g.restore(); }
     for (let i = 0; i < 9; i++) g.drawImage(glyph('𓇳𓅃𓂀𓈖𓊝𓅃𓇳𓋹𓂀'.match(/./gu)[i], [INK.blue, INK.red, INK.teal][i % 3]), 232 + i * 116, 150, 104, 104);
     g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '600 50px Zilla'; g.fillText('Falcon, falcon, falcon, and whatever that is.', w / 2, 760, w - 420);
   });
-  decal(sky(0), 5.2, 3.12, 43.2, 3.1, -31.97, 'n', far); decal(sky(1), 5.2, 3.12, 43.2, 3.1, -18.03, 's', far);
+  decal(sky, 5.2, 3.12, 43.2, 3.1, -18.03, 's', far);
   for (const [z, s] of [[-31.99, 'n'], [-18.01, 's']]) torch(38.6, 3, z, s); for (const z of [-29.6, -20.4]) torch(35, 3, z, 'w'); // kept to this side: further out they would show through the pyramid
 
   // The one hiding
@@ -67,7 +73,7 @@ export function buildFlyover({ M, far, mesh, box, decal, touch, torch, cat }) {
   const craft = plane(M, mesh, pit); craft.visible = false; const idle = plane(M, mesh, pit); idle.scale.setScalar(.8);
   const puff = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 8, 6), std({ color: 0xd8a468, roughness: 1 }), 26); puff.frustumCulled = false; puff.visible = false; pit.add(puff);
   const hole = mesh(new THREE.CircleGeometry(.17, 24), new THREE.MeshBasicMaterial({ color: 0x3a2412, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), 0, 0, 0, pit); hole.rotation.x = -Math.PI / 2; hole.castShadow = hole.receiveShadow = false;
-  return { pit, sand, heat, heatMap, slab, slabMap, kit, craft, idle, puff, hole, TOMBS };
+  return { ping, pit, sand, heat, heatMap, slab, slabMap, kit, craft, idle, puff, hole, TOMBS };
 }
 
 export function startFlyover({ W, say, sound, calm, update }) {
@@ -174,6 +180,7 @@ export function startFlyover({ W, say, sound, calm, update }) {
         const { p } = pass; pass.t = Math.min(1, pass.t + dt / PASS); const k = pass.t, m = p.from + (p.to - p.from) * k, e = Math.min(1, k * 9, (1 - k) * 9); F.craft.position.set(p.x / KM + p.ux * m, p.alt / KM + .15, p.z / KM + p.uz * m); F.craft.rotation.set(Math.sin(time * 2.1) * .06, -p.a, 0, 'YXZ'); F.craft.scale.setScalar(Math.max(.001, e * 1.5)); F.craft.userData.prop.rotation.x = time * 37;
         slab(); if (k >= 1) land();
       }
+      if (!calm) { const k = time * .45 % 1; F.ping.scale.setScalar(.1 + k * .75); F.ping.material.opacity = (1 - k) ** 2 * .9; }
       glow += (want - glow) * Math.min(1, dt * 2.6); F.sand.material.emissiveIntensity = glow * (calm ? 1 : .93 + Math.sin(time * 2.4) * .07); F.sand.material.color.setScalar(1 - glow * .5);
       if (F.kit.visible) { rise = Math.min(1, rise + dt * 1.5); const b = 1 - (1 - rise) ** 3; F.kit.position.y = dune(cat.x, cat.z) - .9 * (1 - b) + Math.sin(b * Math.PI) * .22; }
       if (F.puff.visible) { puffT += dt; bits.forEach((b, i) => { o.position.set(spot.x + b.x * puffT, spot.y + b.y * puffT - 3.4 * puffT * puffT, spot.z + b.z * puffT); o.scale.setScalar(b.s * Math.max(0, 1 - puffT * 1.1)); o.updateMatrix(); F.puff.setMatrixAt(i, o.matrix); }); F.puff.instanceMatrix.needsUpdate = true; if (puffT > 1) F.puff.visible = false; }

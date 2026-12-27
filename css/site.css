@@ -89,19 +89,26 @@ dt{font:400 34px/1.1 Bevan,serif;color:#9c2a1b}
 #plain article:last-child{border:0}
 #plain article p{max-width:64ch}
 
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px 7px 0;text-align:left;border-bottom:1px solid #2a170940}
+th{font-weight:600;color:#7c2413}
+
 /* One thing at a time: an album, a book, a job, a trophy */
 .bit{display:flex;gap:22px;align-items:flex-start;margin-top:28px}
 .bit img{flex:none;width:150px;height:auto;border:0;border-radius:4px;box-shadow:0 3px 14px #2a170966}
 .bit div>*+*{margin-top:10px}
+.bit a{color:var(--lapis);font-weight:600;text-underline-offset:3px}
 .bit h3{font:400 25px/1.1 Bevan,serif;margin:0;text-wrap:balance}
 .bit .when{margin-block:7px 0;color:#7c2413}
 dialog.card{height:fit-content;max-height:calc(100dvh - 140px);width:min(480px,100% - 28px);margin:auto 28px 130px auto;border:2px solid var(--ink);border-radius:12px;box-shadow:0 18px 60px #000b}
 dialog.card::backdrop{background:#0d050233}
 .card #paper{padding:26px 26px 28px}
 .card .bit{margin:0}
-.card #shut{float:none;position:absolute;top:auto;right:14px;bottom:12px;margin:0;min-height:40px;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.card #shut{position:static;order:1;align-self:flex-end;flex:none;margin:0 14px 10px;min-height:40px;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .card #shut:hover{background:#d0a95c}
-.card #paper{padding-bottom:62px}
+dialog.card[open]{display:flex;flex-direction:column;overflow:hidden}
+.card #paper{min-height:0;overflow:auto;padding-bottom:10px}
+.card :is(th,td){padding-block:4px}
 
 @media(max-width:900px){#tools{max-width:420px}}
 @media(max-width:720px){

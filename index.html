@@ -85,21 +85,31 @@
 
   <article id="flyover">
     <h2>Flyover</h2>
-    <p class="lead">An open-source Mac app that estimates where a recording was made from the planes in the background.</p>
-    <img src="img/flyover.jpg" width="1400" height="934" alt="Flyover showing the sound of a simulated recording, with ten passing planes boxed and their falling pitch traced in pink" loading="lazy">
-    <p>Flyover finds planes in the sound, measures how their pitch falls, and matches them to public flight records. It compares possible places and start times, and counts silence as evidence too: a plane that should have been heard but wasn’t.</p>
-    <p>Then it checks for luck. It repeats each search with the sounds at shuffled times, and if luck does nearly as well, it says “not enough evidence”. Otherwise a map shows the likely spots and how confident it is.</p>
-    <h3>In simulations</h3>
+    <p class="lead">A Mac app that works out where a recording was made from the planes in its background.</p>
+    <section id="oyster-bay" class="bit">
+      <div>
+        <h3>It placed a real video</h3>
+        <p>From only the sound of <a href="https://www.youtube.com/watch?v=4CxVxuMVkMc">a one-hour video</a>, its date and “somewhere in the mainland US”, Flyover listed a single place: near Oyster Bay, New York, about 90 m from the camera.</p>
+        <p>It searched every point in the mainland US and a full day of flights in about 5 minutes on my Mac. Four planes in the sound matched real flights:</p>
+        <table>
+          <tr><th>Plane</th><th>Heard at</th><th>Closest</th></tr>
+          <tr><td>Boeing 777</td><td>5:16</td><td>1.2 km</td></tr>
+          <tr><td>Boeing 767</td><td>6:10</td><td>1.1 km</td></tr>
+          <tr><td>Pilatus PC-12</td><td>35:56</td><td>6.1 km</td></tr>
+          <tr><td>King Air 350</td><td>51:20</td><td>3.7 km</td></tr>
+        </table>
+        <p>It’s strict, so it called this “possible, not confirmed”. I also used this video to improve the app, so it shows the method works on real sound, not how often. Most recordings still get no answer.</p>
+      </div>
+    </section>
+    <h3>How it works</h3>
+    <p>A passing plane’s engine tone falls in pitch, like a siren going by. How far and how fast it falls depends on the plane’s path and on where you stand. Planes broadcast their positions, so Flyover can work out the curve any place would have heard, and compare it with the recording.</p>
+    <img src="img/flyover-curves.png" width="1344" height="720" alt="Two charts from the video. For the PC-12 and the King Air 350, the pitch heard falls along almost exactly the curve predicted for the place Flyover found, with typical gaps of 0.26 Hz and 0.77 Hz." loading="lazy">
+    <h3>The hard parts</h3>
     <dl>
-      <div><dt>89%</dt><dd>of simulated recordings with two planes had the true spot ranked first, searching the whole contiguous US with the start time known to within 30 minutes</dd></div>
-      <div><dt>97%</dt><dd>with three planes</dd></div>
+      <div><dt>35 million</dt><dd>track points in one day of US flights, searched in 43 seconds on a 4-core machine, before the check against luck</dd></div>
+      <div><dt>1,376 km</dt><dd>is how far off an early version was, while 97% sure. Now it searches scrambled copies of the sound too, and says “not enough evidence” if the match could be luck</dd></div>
     </dl>
-    <h3>Speed</h3>
-    <dl>
-      <div><dt>21 s</dt><dd>for a whole-US search in the latest code, down from 154 s on the same cloud machine</dd></div>
-      <div><dt>50–123 MB</dt><dd>of flight data per day, cut from 3 to 4 GB</dd></div>
-    </dl>
-    <p>The search is Python with NumPy, SciPy and Numba. The app uses pywebview, MapLibre GL and FFmpeg. GitHub Actions tests it on a Mac and publishes new flight data every day.</p>
+    <p>Built with Python, NumPy, SciPy and Numba for the sound and the search, Parquet for flight data, MapLibre for the map and pywebview for the Mac app. GitHub Actions runs the tests and makes new flight files every day.</p>
     <p class="links"><a class="go" href="#flyover" data-stop="flyover">Try the demo</a> <a class="go" href="https://github.com/zaydi08/flyover">Code on GitHub</a></p>
   </article>
 
