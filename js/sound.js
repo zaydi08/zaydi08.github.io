@@ -1,9 +1,9 @@
 // All sound is synthesised. It stays off until someone turns it on. The music is composed by native/heist.py.
 const MUSIC = .5, LOOP = 88.888889, LEAD = .5; // loudness; seconds in one loop; seconds of lead-in before it, both set by native/heist.py
-let ac, master, music, on = false, ducked = false, dipped = 0;
-// Brings the music, and the rumble of the tomb under it, in or out: silent during an album preview, low while a plane goes by, otherwise full
+let ac, master, music, on = false, dipped = 0;
+// Brings the music, and the rumble of the tomb under it, in or out: low while a plane goes by, otherwise full
 function level(speed) {
-  if (!music) return; const t = ac.currentTime; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(ducked ? 0 : t < dipped ? MUSIC * .3 : MUSIC, t, speed);
+  if (!music) return; const t = ac.currentTime; music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(t < dipped ? MUSIC * .3 : MUSIC, t, speed);
 }
 async function startMusic() {
   try {
@@ -32,8 +32,6 @@ export const sound = {
     }
     on = !on; ac.resume(); master.gain.linearRampToValueAtTime(on ? .8 : 0, ac.currentTime + .1); return on;
   },
-  // Album previews call this: true when a song starts, false when it stops
-  duck(v) { if (v !== ducked) { ducked = v; level(v ? .15 : .6); } },
   steps(dur) { if (on) for (let t = .3; t < dur - .4; t += .46) noise(.13, 420, .3, t); },
   rails(dur) { if (on) { for (let t = 0; t < dur - .2; t += .2) noise(.34, 150, .4 * Math.sin(Math.PI * Math.min(1, t / dur + .06)), t); for (let t = .5; t < dur - .5; t += .34) { noise(.05, 1500, .13, t); noise(.05, 1100, .11, t + .09); } } },
   stone(d) { if (on) noise(d, 190, 1.1, 0, 3); },
