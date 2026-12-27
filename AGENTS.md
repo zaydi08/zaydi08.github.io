@@ -3,13 +3,13 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-27 22:30 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2026-12-27 23:45 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline origin/main..origin/<branch>` for both branches below, and trust git over this file.
 
 ## What Zayd wants
 
 A quirky pyramid that visitors explore to learn about Zayd: a guided 3D tour, live at https://zaydi08.github.io.
-Two jobs are under way:
+Two jobs are under way. Both paused at about 22:30 UTC on 2026-12-27 with unpushed work, and had pushed nothing new by the time above:
 
 1. **Architecture.** In Zayd's words: "projects room should lead to tunnels that go up and down to find projects, and the
    treasury in the same way should contain fun facts, my interests etc, a room to shoot hoop quotes i like etc".
@@ -49,10 +49,12 @@ Next steps, in order:
 
 - Pushed: `js/sculpt.js`, a tool that models animals from soft lumps (`limb`, `lump`, `both`, `field`, `sculpt`) and grows
   fur on them (`pelt`, `furMaterial`). At `27d1da2` nothing uses it yet.
+- Started, nothing pushed yet: cats, camel, desert and pyramid, sarcophagus and mine (one agent each), plus limestone, metal,
+  flames, natural light and the camera look. If the branch still shows `27d1da2`, build these again from the list below.
 
 Next steps, in order:
 
-1. Realistic cats, camel, desert and pyramid, and sarcophagus and gold.
+1. Realistic cats, camel, desert and pyramid, sarcophagus and gold, and the mine.
 2. Real limestone, natural light and a camera look.
 3. Check speed, download size and that all text is still readable.
 4. Merge with the new tunnels and publish.
@@ -74,6 +76,11 @@ Agreed between them:
 - In the three project rooms, build in today's coordinates and add everything to that room's cell group, never to the scene.
   Use `worldToLocal` and `localToWorld` with rays, the camera or `W.puffs`, because the rooms will move.
 - Cats keep `makeCat(M, mesh, scale)`, `moveCat` and `userData.head/eyes/ears/tip/torso`.
+- Cats become furry living animals by default, and `{ stone: true }` gives a carved basalt statue. Graphics has asked architecture
+  for two edits, not made on any pushed branch yet: in `js/world.js`, `const cat = (scale, how) => makeCat(M, mesh, scale, how);`,
+  and in `js/maze.js`, `{ stone: true }` for the cats in `statue()`, the queen by the pool and the boat crew. Both are safe to
+  add before the new cats land.
+- Furred meshes carry `userData.loose = true` and a color attribute, so `melt()` skips them.
 - New props should be plain and realistically proportioned.
 
 ## Run and check it
