@@ -4,55 +4,82 @@
 import * as THREE from '../lib/three.module.min.js';
 import { canvas, texture, fbm, mural, glyph, column, INK } from './textures.js';
 import { findSlab, WIDE, TALL } from './find.js';
+import { bevel, put, weld, tinted, moulding, patch } from './shapes.js';
+import { damp } from './effects.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), std = o => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
 const C = V(42.6, .34, -25), R = 3.1;         // the sand: its centre and radius in the room
 const KM = 3 / R, SOUND = .34;                // the sand is 6 km across; sound covers .34 km a second
 const SIGMA = { t: 3, d: .16 }, SLOT = 170, MAX = 5, PASS = 4.6, REACH = .5; // timing error in s, distance error as a share, s of recording per plane, most planes, s of animation, how close a dig has to be
 const PINK = '#ff5fae';
-const dune = (x, z) => { const r = Math.min(1, Math.hypot(x, z) / R); return (fbm(x / 9 + .5, z / 9 + .5, 7) - .42) * .5 * (1 - r ** 4); };
 const river = z => -1.75 + Math.sin(z * 1.5 + .6) * .3 + z * .12;
+const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Dunes with a long windward back and a sharp crest, flat by the river and at the rim
+const dune = (x, z) => {
+  const r = Math.min(1, Math.hypot(x, z) / R), n = fbm(x / 9 + .5, z / 9 + .5, 7), w = (x * .55 + z * .3 + n * 1.5 + 9) % 1, crest = w < .7 ? ease(0, 1, w / .7) : 1 - ease(0, 1, (w - .7) / .3), wet = Math.abs(x - river(z));
+  return ((n - .42) * .42 + (crest - .3) * .17 * ease(.35, .6, n)) * (1 - r ** 4) * ease(.12, .75, wet) - .05 * (1 - ease(.1, .3, wet)) * (1 - r ** 6);
+};
 
 // A little gold plane with falcon wings. It flies toward +x.
 export function plane(M, mesh, parent) {
-  const g = new THREE.Group(), body = mesh(new THREE.CapsuleGeometry(.055, .42, 8, 16), M.gold, 0, 0, 0, g); body.rotation.z = Math.PI / 2; parent.add(g);
-  mesh(new THREE.SphereGeometry(.05, 16, 12), std({ color: 0x0d2a3a, roughness: .15 }), .09, .045, 0, g).scale.set(1.5, .8, .8);
-  [[M.lapis, .3, .17], [M.gold, .37, .07], [M.red, .41, .05]].forEach(([m, half, chord], i) => { for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(chord, .016, half), m, .06 - i * .09, .035, s * half / 2, g); });
-  mesh(new THREE.BoxGeometry(.08, .012, .3), M.lapis, -.24, .03, 0, g); mesh(new THREE.BoxGeometry(.09, .13, .014), M.red, -.25, .09, 0, g);
-  const prop = mesh(new THREE.BoxGeometry(.01, .26, .024), M.bronze, .275, 0, 0, g); g.userData.prop = prop; return g;
+  const g = new THREE.Group(), Z = Math.PI / 2; parent.add(g);
+  mesh(weld([put(new THREE.LatheGeometry([[0, -.31], [.012, -.31], [.03, -.22], [.052, -.06], [.06, .06], [.057, .17], [.045, .24], [.05, .245], [.048, .258], [0, .262]].map(p => new THREE.Vector2(...p)), 22), 0, 0, 0, 0, 0, -Z), put(new THREE.SphereGeometry(.022, 14, 10), .272, 0, 0, 0, 0, 0, 1.5, 1, 1), [-1, 1].map(s => put(new THREE.CapsuleGeometry(.014, .07, 3, 8), .1, .0, s * .19, 0, 0, Z))]), M.gold, 0, 0, 0, g);
+  mesh(new THREE.SphereGeometry(.05, 18, 14), std({ color: 0x0d2a3a, roughness: .08 }), .09, .043, 0, g).scale.set(1.5, .8, .8);
+  // Three layers of falcon feathers to a wing, each longer and further back, swept and lifted at the tips
+  const layer = (chord, half, x, y, n) => [-1, 1].flatMap(s => Array.from({ length: n }, (_, i) => { const k = (i + .5) / n; return put(bevel(chord * (1.05 - k * .5), .012 - i * .0004, half / n * 1.12, .004), x - k * k * .07, y + k * .03, s * (.03 + half * k), s * -.09, s * .1); }));
+  mesh(weld([layer(.17, .32, .06, .035, 4), put(bevel(.09, .012, .32, .005), -.25, .03)]), M.lapis, 0, 0, 0, g); mesh(weld(layer(.09, .4, -.04, .03, 7)), M.gold, 0, 0, 0, g);
+  mesh(weld([layer(.075, .44, -.105, .024, 9), put(bevel(.1, .13, .014, .006), -.26, .09, 0, 0, 0, -.25)]), M.red, 0, 0, 0, g);
+  const prop = mesh(weld([put(bevel(.008, .26, .024, .003)), put(bevel(.008, .024, .26, .003))]), M.bronze, .275, 0, 0, g); g.userData.prop = prop; return g;
 }
 
 export function buildFlyover({ M, far, mesh, box, decal, touch, torch, cat }) {
   const pit = new THREE.Group(); pit.position.copy(C); far.add(pit);
   // The desert: dunes, a river, three pyramids and some palms
-  const S = 512, base = canvas(S), g = base.getContext('2d'), im = g.createImageData(S, S);
+  const S = 512, pics = [canvas(S), canvas(S), canvas(S)], [g, ng, ag] = pics.map(c => c.getContext('2d')), [im, nm, am] = [g, ng, ag].map(c => c.createImageData(S, S)), relief = new Float32Array(S * S);
+  // One height field for the ripples and banks gives the colour, the slope and the shine
   for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) {
-    const x = (i / S * 2 - 1) * R, z = (j / S * 2 - 1) * R, u = i / S, v = j / S, w = Math.abs(x - river(z)), n = fbm(u, v, 6), ripple = Math.sin((v * 22 + n * 5) * Math.PI * 2) * .5 + .5;
-    const t = .5 + n * .3 + ripple * .1, c = w < .13 ? [24, 92, 128] : w < .3 ? [92 * t * 1.3, 124 * t * 1.3, 58 * t * 1.3] : [205 * t, 146 * t, 88 * t];
-    im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255;
+    const x = (i / S * 2 - 1) * R, z = (j / S * 2 - 1) * R, u = i / S, v = j / S, w = Math.abs(x - river(z)) + (fbm(u, v, 24) - .5) * .06, n = fbm(u, v, 6), ripple = (Math.sin((v * 30 + u * 9 + n * 7) * Math.PI * 2) * .5 + .5) ** 1.5, gr = fbm(u, v, 48);
+    const water = 1 - ease(.115, .145, w), bank = 1 - ease(.22, .34, w), dry = ease(.24, .5, w), h = relief[j * S + i] = (ripple * (.4 + n * .7) * dry + (gr - .5) * .35 * (1 - water)) * .9 + ease(.1, .2, w) * 1.1, t = .72 + (n - .5) * .5 + ripple * .16 * dry + (gr - .5) * .24, deep = 1 - ease(0, .12, w);
+    const sand = [222 * t, 163 * t, 101 * t], green = [84 * t * 1.35, 118 * t * 1.35, 48 * t * 1.35], q = bank * (.45 + gr); for (let a = 0; a < 3; a++) { const s = sand[a] + (green[a] - sand[a]) * Math.min(1, q); im.data[k + a] = s + ([24 - deep * 14, 104 - deep * 40, 128 - deep * 28][a] - s) * water; }
+    am.data[k] = 255; am.data[k + 1] = 245 - water * 228; am.data[k + 2] = water * 255; im.data[k + 3] = nm.data[k + 3] = am.data[k + 3] = 255;
   }
-  g.putImageData(im, 0, 0);
-  const heat = canvas(S), heatMap = texture(heat, { repeat: false }), geo = new THREE.BufferGeometry(), P = [], U = [], I = [], A = 72, B = 26;
+  for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) { const at = (x, y) => relief[Math.min(S - 1, Math.max(0, y)) * S + Math.min(S - 1, Math.max(0, x))], dx = (at(i - 1, j) - at(i + 1, j)) * 1.1, dy = (at(i, j + 1) - at(i, j - 1)) * 1.1, l = 127 / Math.hypot(dx, dy, 1); nm.data[k] = dx * l + 128; nm.data[k + 1] = dy * l + 128; nm.data[k + 2] = l + 128; }
+  g.putImageData(im, 0, 0); ng.putImageData(nm, 0, 0); ag.putImageData(am, 0, 0); const [base, slope, shine] = pics.map((c, i) => texture(c, { repeat: false, color: !i }));
+  const heat = canvas(S), heatMap = texture(heat, { repeat: false }), geo = new THREE.BufferGeometry(), P = [], U = [], I = [], A = 110, B = 44;
   for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const a = i / A * Math.PI * 2, r = j / B * R, x = Math.cos(a) * r, z = Math.sin(a) * r; P.push(x, dune(x, z), z); U.push((x / R + 1) / 2, 1 - (z / R + 1) / 2); }
   for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const q = j * (A + 1) + i; I.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
-  const sand = touch(mesh(geo, std({ map: texture(base, { repeat: false }), roughness: 1, emissive: 0xffffff, emissiveMap: heatMap, emissiveIntensity: 1 }), 0, 0, 0, pit), 'Dig here', 'dig'); sand.castShadow = false;
-  const ring = [[R - .02, -.34], [R - .02, .16], [R + .06, .22], [R + .42, .22], [R + .5, .14], [R + .5, -.34]].map(p => new THREE.Vector2(...p));
-  mesh(new THREE.LatheGeometry(ring, 72), std({ color: 0xb98a55, roughness: .9, side: THREE.DoubleSide }), 0, 0, 0, pit); mesh(new THREE.TorusGeometry(R + .24, .035, 8, 96), M.gold, 0, .225, 0, pit).rotation.x = Math.PI / 2;
+  // Sun-side crests catch a warm rim, grains glint, and the river runs and mirrors whatever is low behind it
+  const now = { value: 0 }, sandM = std({ map: base, normalMap: slope, roughnessMap: shine, roughness: 1, emissive: 0xffffff, emissiveMap: heatMap, emissiveIntensity: 1, normalScale: new THREE.Vector2(1.1, 1.1) }); sandM.onBeforeCompile = s => {
+    s.uniforms.t = now; s.fragmentShader = 'uniform float t;float wet;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `vec2 rv=vMapUv*vec2(1.,-1.);wet=texture2D(roughnessMap,vMapUv).b;vec2 fine=(texture2D(normalMap,vMapUv*5.3+.17).xy-.5)*.55*(1.-wet);
+      #include <normal_fragment_maps>
+      vec2 run=vec2(sin(rv.y*170.+t*2.4+sin(rv.x*130.)*1.6)+sin(rv.y*310.+rv.x*260.+t*3.3)*.6,sin(rv.x*240.+rv.y*90.-t*1.9))*.05*wet;normal=normalize(normal+(tbn*vec3(fine+run,0.)));`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec3 look=normalize(vViewPosition);float graze=pow(1.-max(0.,dot(normal,look)),5.);vec3 back=reflect(-look,normal);float sky2=smoothstep(.75,.98,sin(back.x*9.+back.y*5.)*.5+.5);vec2 cell=floor(vMapUv*620.);float gem=step(.9965,fract(sin(dot(cell,vec2(12.98,78.23)))*43758.5));
+      totalEmissiveRadiance+=wet*(vec3(.1,.34,.42)*(.06+graze*.9)+vec3(1.,.62,.26)*sky2*(.03+graze*.8))+(1.-wet)*diffuseColor.rgb*(gem*pow(max(0.,sin(dot(cell,vec2(3.1,1.7))+dot(back,vec3(17.)))),12.)*2.4+pow(1.-max(0.,dot(normal,look)),3.)*.16);`);
+  }; sandM.customProgramCacheKey = () => 'rooms-sand';
+  const sand = touch(mesh(geo, sandM, 0, 0, 0, pit), 'Dig here', 'dig'); sand.castShadow = false;
+  // The bowl: a stone lip rolled over, with a band of gold let into it and studs round the outside
+  const ring = [[R - .03, -.34], [R - .03, .1], [R - .01, .17], [R + .04, .215], [R + .1, .225], [R + .38, .225], [R + .45, .21], [R + .5, .17], [R + .52, .1], [R + .52, -.02], [R + .48, -.05], [R + .48, -.24], [R + .54, -.27], [R + .54, -.34]].map(p => new THREE.Vector2(...p)).reverse(), lip = new THREE.LatheGeometry(ring, 96), lu = lip.attributes.uv; for (let i = 0; i < lu.count; i++) lu.setXY(i, lu.getX(i) * 20, lu.getY(i) * 1.6);
+  mesh(lip, M.stone, 0, 0, 0, pit); mesh(weld([put(new THREE.TorusGeometry(R + .24, .035, 8, 128), 0, .222, 0, Math.PI / 2, 0, 0, 1, 1, .7), put(new THREE.TorusGeometry(R + .49, .02, 6, 128), 0, -.035, 0, Math.PI / 2), Array.from({ length: 36 }, (_, i) => { const a = i / 36 * 6.2832; return put(new THREE.SphereGeometry(.036, 10, 8), Math.cos(a) * (R + .48), -.145, Math.sin(a) * (R + .48)); })]), M.gold, 0, 0, 0, pit);
   const TOMBS = [[1.55, -1.5, .5], [2.05, -.85, .36], [1.0, -2.1, .28]];
-  for (const [x, z, s] of TOMBS) mesh(new THREE.ConeGeometry(s, s * 1.05, 4), M.stone, x, dune(x, z) + s * .45, z, pit).rotation.y = Math.PI / 4;
-  const palms = [[-1.3, -1.5], [-2.15, .5], [-1.2, 1.5], [-2.35, -.5]], many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = o.receiveShadow = true; pit.add(o); return o; }, o = new THREE.Object3D();
-  const trunks = many(new THREE.CylinderGeometry(.014, .026, .4, 6), M.bronze, palms.length), leaves = many(new THREE.ConeGeometry(.035, .26, 4), std({ color: 0x4f7f3a }), palms.length * 6);
-  palms.forEach(([x, z], k) => { const y = dune(x, z); o.position.set(x, y + .2, z); o.rotation.set(0, 0, 0); o.updateMatrix(); trunks.setMatrixAt(k, o.matrix); for (let i = 0; i < 6; i++) { const a = i * 1.05; o.position.set(x + Math.cos(a) * .1, y + .4, z + Math.sin(a) * .1); o.rotation.set(Math.sin(a) * 1.75, 0, -Math.cos(a) * 1.75); o.updateMatrix(); leaves.setMatrixAt(k * 6 + i, o.matrix); } });
+  const steps = TOMBS.flatMap(([x, z, s]) => Array.from({ length: 11 }, (_, i) => { const w = s * 1.42 * (1 - i / 11.6); return put(bevel(w, s * .1, w, .006), x, dune(x, z) - .04 + s * (.05 + i * .1), z); })); mesh(weld(steps), M.stone, 0, 0, 0, pit); // built up in courses, like the one you are inside
+  mesh(weld(TOMBS.map(([x, z, s]) => put(new THREE.ConeGeometry(s * .11, s * .13, 4), x, dune(x, z) - .04 + s * 1.16, z, 0, Math.PI / 4))), M.gold, 0, 0, 0, pit);
+  // Palms by the water: a leaning trunk and fronds that arch over, all in one mesh with the colour in its corners
+  const palms = [[-1.3, -1.5, 1], [-2.15, .5, 1.1], [-1.2, 1.5, .95], [-2.35, -.5, .9], [-1.42, -.28, .8], [-2.02, 1.2, .75], [-1.58, 2.1, .9], [-2.3, -1.45, .8]], tree = [], bend = y => .12 * y * y / .16;
+  for (let i = 0; i < 7; i++) { const y = i * .062; tree.push(tinted(put(new THREE.CylinderGeometry(.017 - i * .0009, .013 - i * .0009, .066, 7), bend(y) * .5, y + .03, 0, 0, 0, -bend(y) * 1.4), i % 2 ? 0x7a5230 : 0x9a6c40)); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + (i % 2) * .2, f = new THREE.PlaneGeometry(.27, .075, 6, 2), q = f.attributes.position; for (let j = 0; j < q.count; j++) { const x = q.getX(j) / .27 + .5, w = q.getY(j) / .0375; q.setXYZ(j, x * .24, (i % 2 ? .1 : .055) * Math.sin(x * 2.4) - x * x * (i % 2 ? .13 : .19) - Math.abs(w) * .014, w * .04 * Math.sin(Math.min(1, x * 1.15 + .1) * 3) ** .6); } f.computeVertexNormals(); tree.push(tinted(put(f, .058, .43, 0, 0, a), i % 2 ? 0x6f9a3e : 0x4f7f3a)); }
+  const o = new THREE.Object3D(), grove = new THREE.InstancedMesh(weld(tree), std({ vertexColors: true, side: THREE.DoubleSide, roughness: .7 }), palms.length); grove.castShadow = grove.receiveShadow = true; pit.add(grove);
+  palms.forEach(([x, z, s], i) => { o.position.set(x, dune(x, z) - .01, z); o.rotation.y = i * 2.3; o.scale.setScalar(s); o.updateMatrix(); grove.setMatrixAt(i, o.matrix); });
 
   // The recorder's slab, on the far wall
   const W = 7.4, H = 3.1, slab = canvas(1480, 620), slabMap = texture(slab, { repeat: false });
-  box(.16, H + .34, W + .34, M.gold, 47.95, 3.3, C.z, far); decal(slabMap, W, H, 47.86, 3.3, C.z, 'e', far, { transparent: false, emissive: 0xffffff, emissiveMap: slabMap, emissiveIntensity: .85 });
+  mesh(moulding(W, H), M.gold, 47.85, 3.3, C.z, far).rotation.y = -Math.PI / 2; decal(slabMap, W, H, 47.84, 3.3, C.z, 'e', far, { transparent: false, emissive: 0xffffff, emissiveMap: slabMap, emissiveIntensity: .85 });
 
   // On the left wall, the real video it placed
   const real = findSlab(), rw = 7.4, rh = rw * TALL / WIDE, rx = 43.4, ry = 3.45; // the torch on this wall is just left of it
-  box(rw + .34, rh + .34, .16, M.gold, rx, ry, -31.95, far); touch(decal(real.map, rw, rh, rx, ry, -31.86, 'n', far, { transparent: false, emissive: 0xffffff, emissiveMap: real.map, emissiveIntensity: .85 }), 'The real video it placed', 'find');
-  const ping = mesh(new THREE.RingGeometry(.92, 1, 48), new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), rx + (real.x / WIDE - .5) * rw, ry + (.5 - real.y / TALL) * rh, -31.84, far); ping.castShadow = ping.receiveShadow = false;
+  const surround = mesh(moulding(rw, rh), M.gold, rx, ry, -31.89, far); touch(decal(real.map, rw, rh, rx, ry, -31.87, 'n', far, { transparent: false, emissive: 0xffffff, emissiveMap: real.map, emissiveIntensity: .85 }), 'The real video it placed', 'find').userData.of = [surround];
+  const ping = mesh(new THREE.RingGeometry(.92, 1, 48), new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), rx + (real.x / WIDE - .5) * rw, ry + (.5 - real.y / TALL) * rh, -31.85, far); ping.castShadow = ping.receiveShadow = false;
 
   // Painted falcons on the right, and one bird no scribe can explain
   const sky = mural(1500, 900, (g, w) => {
@@ -69,11 +96,16 @@ export function buildFlyover({ M, far, mesh, box, decal, touch, torch, cat }) {
 
   // The one hiding
   const kit = cat(.5); pit.add(kit); const rec = new THREE.Group(); rec.position.set(.62, 0, .55); kit.add(rec);
-  mesh(new THREE.BoxGeometry(.5, .34, .34), M.lapis, 0, .17, 0, rec); const horn = mesh(new THREE.ConeGeometry(.3, .55, 20, 1, true), std({ color: 0xf0ad35, roughness: .35, metalness: .6, side: THREE.DoubleSide }), 0, .66, 0, rec); horn.rotation.x = Math.PI - .5; kit.visible = false;
+  mesh(bevel(.5, .34, .34, .03), M.lapis, 0, .17, 0, rec); const horn = mesh(new THREE.LatheGeometry([[.03, -.28], [.035, -.12], [.07, .05], [.15, .18], [.3, .27], [.31, .275], [.3, .28]].map(p => new THREE.Vector2(...p)), 32), Object.assign(M.gold.clone(), { side: THREE.DoubleSide }), 0, .62, .06, rec); horn.rotation.x = .5; mesh(weld([put(bevel(.53, .03, .37, .01), 0, .32), put(bevel(.53, .03, .37, .01), 0, .03), [-1, 1].map(s => put(new THREE.CylinderGeometry(.07, .07, .03, 20), s * .12, .18, .175, Math.PI / 2))]), M.gold, 0, 0, 0, rec); kit.visible = false;
   const craft = plane(M, mesh, pit); craft.visible = false; const idle = plane(M, mesh, pit); idle.scale.setScalar(.8);
-  const puff = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 8, 6), std({ color: 0xd8a468, roughness: 1 }), 26); puff.frustumCulled = false; puff.visible = false; pit.add(puff);
+  // Each plane's shadow, soft, sliding over the dunes under it
+  const sc = canvas(128), sx = sc.getContext('2d'); sx.filter = 'blur(5px)'; sx.fillStyle = '#000'; sx.fillRect(28, 58, 66, 12); sx.fillRect(46, 18, 22, 92); sx.fillRect(28, 48, 10, 32); const shadeMap = texture(sc, { repeat: false });
+  const shades = [craft, idle].map(() => { const m = mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeMap, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -6 }), 0, 0, 0, pit); m.castShadow = m.receiveShadow = false; return m; });
+  const puff = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.032, 0), std({ color: 0xd8a468, roughness: 1 }), 26); puff.frustumCulled = false; puff.visible = false; pit.add(puff);
   const hole = mesh(new THREE.CircleGeometry(.17, 24), new THREE.MeshBasicMaterial({ color: 0x3a2412, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), 0, 0, 0, pit); hole.rotation.x = -Math.PI / 2; hole.castShadow = hole.receiveShadow = false;
-  return { ping, pit, sand, heat, heatMap, slab, slabMap, kit, craft, idle, puff, hole, TOMBS };
+  // Lays a shadow on the dune below a plane. Higher up it is wider and fainter.
+  const Y = V(0, 1, 0), tilt = V(0, 0, 0), yaw = new THREE.Quaternion(), cast = (i, k) => { const p = [craft, idle][i], m = shades[i], { x, y, z } = p.position, d = 1 - ease(R * .86, R * .99, Math.hypot(x, z)), s = p.scale.x * (.9 + y * .12), e = .12; m.visible = p.visible && d * k > .01; if (!m.visible) return; m.position.set(x, dune(x, z) + .03, z); m.quaternion.setFromUnitVectors(Y, tilt.set(dune(x - e, z) - dune(x + e, z), 2 * e, dune(x, z - e) - dune(x, z + e)).normalize()).multiply(yaw.setFromAxisAngle(Y, p.rotation.y)); m.scale.setScalar(s); m.material.opacity = d * k; };
+  return { cats: [kit], now, cast, ping, pit, sand, heat, heatMap, slab, slabMap, kit, craft, idle, puff, hole, TOMBS };
 }
 
 export function startFlyover({ W, say, sound, calm, update }) {
@@ -159,7 +191,7 @@ export function startFlyover({ W, say, sound, calm, update }) {
   }
 
   const o = new THREE.Object3D(), bits = Array.from({ length: 26 }, () => ({})), spot = V(0, 0, 0);
-  function burst(x, z, k) { spot.set(x, dune(x, z), z); puffT = 0; F.puff.visible = !calm; bits.forEach(b => { const a = rand(0, 6.283), s = rand(.3, 1) * k; b.x = Math.cos(a) * s; b.z = Math.sin(a) * s; b.y = rand(1.2, 2.6) * k; b.s = rand(.5, 1.5); }); }
+  function burst(x, z, k) { spot.set(x, dune(x, z), z); puffT = 0; F.puff.visible = !calm; if (!calm) W.puffs?.dust(F.pit.localToWorld(V(x, spot.y + .05, z)), k > .9 ? 18 : 9, { spread: .16, wild: .7 * k, size: .34 * k, life: 1.5, v: V(0, .9 * k, 0) }); bits.forEach(b => { const a = rand(0, 6.283), s = rand(.3, 1) * k; b.x = Math.cos(a) * s; b.z = Math.sin(a) * s; b.y = rand(1.2, 2.6) * k; b.s = rand(.5, 1.5); }); }
   function dig(ray) {
     if (found) { sound.purr(); return say('It was never lost. It was recording.'); } if (pass) return;
     const c = new THREE.Raycaster(ray.origin, ray.direction), hit = c.intersectObject(F.sand)[0]; if (!hit) return; const p = F.pit.worldToLocal(hit.point.clone()), miss = Math.hypot(p.x - cat.x, p.z - cat.z), n = planes.length; dug++;
@@ -175,14 +207,14 @@ export function startFlyover({ W, say, sound, calm, update }) {
     send, hide, dig, get text() { return text; }, get found() { return found; }, get busy() { return !!pass; }, get left() { return MAX - planes.length; }, get state() { return { cat, planes, best, luck, pass }; },
     active(v) { if (!v && pass) land(); label(!v ? 'Walk in' : found ? 'Pet the cat' : 'Dig here'); },
     frame(dt, time) {
-      const T = calm ? 0 : time; F.idle.position.set(Math.cos(T * .32) * 3.6, 4.7 + Math.sin(T * .7) * .15, Math.sin(T * .32) * 3.6); F.idle.rotation.set(.3, -T * .32 - Math.PI / 2, 0, 'YXZ'); F.idle.userData.prop.rotation.x = T * 31;
+      const T = calm ? 0 : time, a = T * .32, breeze = Math.sin(T * .9); F.now.value = T; F.idle.position.set(Math.cos(a) * 2.75, 4.35 + Math.sin(T * .7) * .15, Math.sin(a) * 2.75); F.idle.rotation.set(.42 + breeze * .07, -a - Math.PI / 2, Math.cos(T * .7) * .06, 'YXZ'); F.idle.userData.prop.rotation.x = T * 31; F.cast(1, .3);
       if (pass) {
-        const { p } = pass; pass.t = Math.min(1, pass.t + dt / PASS); const k = pass.t, m = p.from + (p.to - p.from) * k, e = Math.min(1, k * 9, (1 - k) * 9); F.craft.position.set(p.x / KM + p.ux * m, p.alt / KM + .15, p.z / KM + p.uz * m); F.craft.rotation.set(Math.sin(time * 2.1) * .06, -p.a, 0, 'YXZ'); F.craft.scale.setScalar(Math.max(.001, e * 1.5)); F.craft.userData.prop.rotation.x = time * 37;
+        const { p } = pass; pass.t = Math.min(1, pass.t + dt / PASS); const k = pass.t, m = p.from + (p.to - p.from) * k, e = Math.min(1, k * 9, (1 - k) * 9); F.craft.position.set(p.x / KM + p.ux * m, p.alt / KM + .15, p.z / KM + p.uz * m); const bank = (1 - ease(0, .24, k)) * .95 - ease(.78, 1, k) * .95; F.craft.rotation.set(bank + Math.sin(time * 2.1) * .06, -p.a, Math.sin(time * 1.4) * .025 + ease(.8, 1, k) * .2, 'YXZ'); F.craft.scale.setScalar(Math.max(.001, e * 1.5)); F.craft.userData.prop.rotation.x = time * 37; F.cast(0, .4 * e); // it rolls level over the sand, then peels away
         slab(); if (k >= 1) land();
-      }
+      } else F.cast(0, 0);
       if (!calm) { const k = time * .45 % 1; F.ping.scale.setScalar(.1 + k * .75); F.ping.material.opacity = (1 - k) ** 2 * .9; }
-      glow += (want - glow) * Math.min(1, dt * 2.6); F.sand.material.emissiveIntensity = glow * (calm ? 1 : .93 + Math.sin(time * 2.4) * .07); F.sand.material.color.setScalar(1 - glow * .5);
-      if (F.kit.visible) { rise = Math.min(1, rise + dt * 1.5); const b = 1 - (1 - rise) ** 3; F.kit.position.y = dune(cat.x, cat.z) - .9 * (1 - b) + Math.sin(b * Math.PI) * .22; }
+      glow += (want - glow) * damp(2.6, dt); F.sand.material.emissiveIntensity = glow * (calm ? 1 : .93 + Math.sin(time * 2.4) * .07); F.sand.material.color.setScalar(1 - glow * .5);
+      if (F.kit.visible) { rise = Math.min(1, rise + dt * .95); const b = 1 - (1 - rise) ** 3, shake = rise > .5 && rise < 1 ? Math.sin(rise * 95) * Math.sin((rise - .5) * 2 * Math.PI) : 0; F.kit.position.y = dune(cat.x, cat.z) - .9 * (1 - b) + Math.sin(b * Math.PI) * .22; F.kit.rotation.z = shake * .1; F.kit.scale.setScalar(.5).y = .5 * (1 + Math.sin(b * Math.PI) * .12); if (shake && rise < .8) W.puffs?.dust(F.pit.localToWorld(V(cat.x, dune(cat.x, cat.z) + .5, cat.z)), 1, { spread: .2, wild: .8, size: .16, life: .8 }); } // up it comes, and shakes the sand off
       if (F.puff.visible) { puffT += dt; bits.forEach((b, i) => { o.position.set(spot.x + b.x * puffT, spot.y + b.y * puffT - 3.4 * puffT * puffT, spot.z + b.z * puffT); o.scale.setScalar(b.s * Math.max(0, 1 - puffT * 1.1)); o.updateMatrix(); F.puff.setMatrixAt(i, o.matrix); }); F.puff.instanceMatrix.needsUpdate = true; if (puffT > 1) F.puff.visible = false; }
     },
   };

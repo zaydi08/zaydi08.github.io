@@ -3,16 +3,23 @@
 @font-face{font-family:Zilla;font-weight:600;src:url(../fonts/zilla-slab-latin-600-normal.woff2);font-display:swap}
 @font-face{font-family:Carved;src:url(../fonts/caesar-dressing-latin-400-normal.woff2);font-display:swap}
 @font-face{font-family:Glyphs;src:url(../fonts/hieroglyphs-full.woff2);unicode-range:U+13000-1345F}
-:root{color-scheme:light;--papyrus:#e6c988;--ink:#2a1709;--lapis:#173f86;--teal:#1d8a86;--gold:#f2b632;--night:#1b0f08}
+:root{color-scheme:light;--papyrus:#e6c988;--ink:#2a1709;--lapis:#173f86;--teal:#1d8a86;--gold:#f2b632;--night:#1b0f08;
+  /* Everything that moves on the page shares this easing and these two times. --spring is for letting go of a button. */
+  --ease:cubic-bezier(.2,.75,.25,1);--quick:.16s;--slow:.28s;--spring:cubic-bezier(.3,1.9,.5,1);
+  --edge:inset 0 1px #ffe2ae2e,inset 0 0 0 1px #f2b63226,0 2px 10px #0006;
+  /* Papyrus: strips pressed one way over strips pressed the other. The odd widths keep the pattern from showing. */
+  --fibres:repeating-linear-gradient(91deg,#7b4d280d 0 1px,#0000 1px 5px,#fff3cf14 5px 6px,#0000 6px 13px),repeating-linear-gradient(.6deg,#7b4d2812 0 1px,#0000 1px 7px,#fff3cf1a 7px 8px,#0000 8px 17px),repeating-linear-gradient(90deg,#7b4d2808 0 3px,#0000 11px 58px,#fff3cf12 74px 80px,#0000 97px);
+  --leaf:inset 0 0 0 1px #8a5a2440,inset 0 1px #fff3cf99,inset 0 0 26px #8a4b1238}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#12303a;color:var(--ink);font:17px/1.5 Zilla,Rockwell,Georgia,serif}
 h1,h2,h3,p,dl,dd{margin:0}
 h1,h2{font-family:Bevan,Rockwell,serif;font-weight:400;line-height:1.05;text-wrap:balance}
-button{font:600 17px/1 Zilla,Rockwell,serif;min-height:44px;padding:0 18px;border:0;border-radius:4px;color:#fff3d6;background:#3b2413e6;cursor:pointer}
+button{font:600 17px/1 Zilla,Rockwell,serif;min-height:44px;padding:0 18px;border:0;border-radius:4px;color:#fff3d6;background:#3b2413e6;box-shadow:var(--edge);cursor:pointer;transition:background-color var(--quick) var(--ease),border-color var(--quick) var(--ease),color var(--quick) var(--ease),box-shadow var(--quick) var(--ease),opacity var(--quick) var(--ease),translate var(--quick) var(--ease),scale var(--slow) var(--spring)}
 button:hover{background:#59371d}
-button.main{background:var(--gold);color:#2a1709}
-button.main:hover{background:#ffd05e}
+button:active:enabled{scale:.95;transition-duration:var(--quick),var(--quick),var(--quick),var(--quick),var(--quick),var(--quick),.07s}
+button.main{background:linear-gradient(#fff3cf4d,#fff0 42%,#7a43002e) var(--gold);color:#2a1709;box-shadow:inset 0 1px #fff3cfb3,inset 0 -1px #7a430066,0 3px 14px #0006}
+button.main:hover{background-color:#ffd05e}
 button:disabled{opacity:.55;cursor:default}
 button[hidden]{display:none}
 :focus-visible{outline:3px solid #7fe3da;outline-offset:2px}
@@ -22,58 +29,63 @@ button[hidden]{display:none}
 #view.hot{cursor:pointer}
 #view:active{cursor:grabbing}
 #shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#0d0502a8)}
+.post #shade{display:none} /* the picture already has its own soft edges */
 #cut{position:fixed;inset:0;pointer-events:none;background:#0d0603;opacity:0}
 #plain{display:none}
-#gate{position:fixed;left:max(5vw,20px);right:20px;bottom:max(7vh,28px);max-width:560px;color:#fff1d2;transition:opacity .6s}
+#gate{position:fixed;left:max(5vw,20px);right:20px;bottom:max(7vh,28px);max-width:560px;color:#fff1d2;transition:opacity .6s var(--ease)}
 #gate h1{font-size:clamp(42px,8vw,76px);text-shadow:0 2px 24px #2a120880}
 #gate p{font-size:clamp(18px,2.2vw,21px);margin:14px 0 22px;max-width:30em;text-shadow:0 1px 10px #1b0f08cc}
-#gate.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#gate.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s var(--ease),visibility 0s .6s}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 
 #top{position:fixed;top:14px;right:14px;left:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;pointer-events:none}
 #top>*{pointer-events:auto}
-#count{color:#fff1d2;padding:0 12px;min-height:44px;display:flex;align-items:center;background:#1b0f08b3;border-radius:4px}
-#bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,100% - 28px);min-height:88px;display:grid;grid-template-columns:60px minmax(200px,1fr) auto auto;align-items:center;background:#170d07f2;border:1px solid #f2b63266;border-radius:12px;color:#fff1d2;overflow:hidden;box-shadow:0 10px 40px #0008}
+#bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,100% - 28px);min-height:88px;display:grid;grid-template-columns:60px minmax(200px,1fr) auto auto;align-items:center;background:linear-gradient(#21130af2,#140b06f5);border:1px solid #f2b63266;border-radius:12px;color:#fff1d2;overflow:hidden;box-shadow:inset 0 0 0 3px #140b06,inset 0 0 0 4px #f2b6321f,0 12px 44px #000a}
 #bar[hidden],#top[hidden],#map[hidden]{display:none}
-#progress{position:absolute;left:0;top:0;height:3px;background:var(--gold);transition:width .5s}
-#bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#progress{position:absolute;z-index:1;left:0;top:0;height:3px;background:linear-gradient(90deg,#c0862f,var(--gold) 70%,#ffe2ae);box-shadow:0 0 8px #f2b63280;transition:width var(--slow) var(--ease)}
+#bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:translate var(--slow) var(--spring)}
+/* These two fill the ends of the bar, so the arrow moves and the button stays put */
+#bar>button:active{scale:none}#next:active svg{translate:4px}#back:active svg{translate:-4px}
 #back,#next{align-self:stretch;border-radius:0;display:flex;align-items:center;justify-content:center;gap:4px}
-#back{padding:0;background:none;color:#e8cfa0;border-right:1px solid #f2b63233}
+#back{padding:0;background:none;box-shadow:none;color:#e8cfa0;border-right:1px solid #f2b63233}
 #back:hover{background:#3b2413;color:#fff1d2}
 #next{min-width:104px;padding:0 14px 0 20px}
 #plate{padding:14px 22px}
 #plate strong{display:block;font:400 22px/1.15 Bevan,serif;color:#ffe2ae}
 #plate span{display:block;margin-top:4px;min-height:1.35em;font-size:16px;line-height:1.35;color:#e9d9b8;font-variant-numeric:tabular-nums;text-wrap:balance}
 #tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 18px 12px 0;max-width:650px}
-#tools button{min-height:42px;padding:0 15px;font-size:16px;background:none;color:#fff1d2;border:1px solid #e8cfa05c;border-radius:21px}
+#tools button{min-height:42px;padding:0 15px;font-size:16px;background:none;box-shadow:none;color:#fff1d2;border:1px solid #e8cfa05c;border-radius:21px}
 #tools button:hover{background:#3b2413;border-color:var(--gold)}
-#tools button.lead{background:var(--teal);border-color:var(--teal)}
-#tools button.lead:hover{background:#26a39e}
+#tools button.lead{background:linear-gradient(#ffffff1f,#fff0 50%) var(--teal);border-color:#3fb3ad}
+#tools button.lead:hover{background-color:#26a39e}
 #tools .small{display:none}
-#map{position:fixed;top:70px;right:14px;width:min(340px,100% - 28px);padding:16px;background:var(--papyrus);border-radius:6px}
+#map{position:fixed;top:70px;right:14px;width:min(340px,100% - 28px);padding:16px;background:var(--fibres) var(--papyrus);border-radius:6px;box-shadow:var(--leaf),0 14px 44px #0009}
 #map svg{display:block;width:100%;height:auto;max-height:44vh}
 #map ul{list-style:none;margin:10px 0 0;padding:0}
-#map li button{width:100%;text-align:left;background:none;color:var(--ink);padding:0 8px}
+#map li button{width:100%;text-align:left;background:none;box-shadow:none;color:var(--ink);padding:0 8px}
+#map li button:active{scale:.98}
+#map path.walked{fill:none;stroke:#8a6330;stroke-width:1.1}
+#map .room{pointer-events:none}
 #map li button:hover,#map li button[aria-current]{background:#d0a95c}
-#tip{position:fixed;left:0;top:0;padding:6px 12px;background:var(--papyrus);border-radius:4px;font-weight:600;pointer-events:none;white-space:nowrap}
-#say{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(560px,100% - 28px);padding:12px 18px;background:var(--papyrus);border-radius:6px;text-align:center}
+#tip{position:fixed;left:0;top:0;padding:6px 12px;background:var(--papyrus);border-radius:4px;box-shadow:var(--leaf),0 4px 16px #0008;font-weight:600;pointer-events:none;white-space:nowrap}
+#say{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(560px,100% - 28px);padding:12px 18px;background:var(--fibres) var(--papyrus);border-radius:6px;box-shadow:var(--leaf),0 8px 30px #0009;text-align:center}
 #say[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:.8em;font-weight:600;color:#8a4b12}
 #tip[hidden],#say[hidden]{display:none}
 
 /* Scrolls */
-dialog{border:0;padding:0;margin:0 0 0 auto;height:100dvh;max-height:none;width:min(600px,100%);max-width:none;background:var(--papyrus);color:var(--ink);overflow:auto;box-shadow:0 0 60px #0009}
+dialog{position:fixed;inset:0;z-index:4;border:0;padding:0;margin:0 0 0 auto;height:100dvh;max-height:none;width:min(600px,100%);max-width:none;background:linear-gradient(90deg,#8a4b1240,#8a4b1214 14px,#0000 44px) scroll,var(--fibres) var(--papyrus);color:var(--ink);overflow:auto;box-shadow:inset 1px 0 #8a5a2480,inset 3px 0 #fff3cf66,0 0 60px #0009}
 dialog::backdrop{background:#0d050266}
-dialog[open]{animation:unroll .4s cubic-bezier(.2,.8,.2,1)}
-@keyframes unroll{from{transform:translateX(60px);opacity:0}}
 #shut{position:sticky;top:14px;float:right;margin:14px 14px 0 0;z-index:1}
 #paper{outline:0;padding:28px clamp(20px,5vw,40px) 48px}
 article>*+*{margin-top:16px}
 article h2{font-size:clamp(32px,6vw,44px)}
+article ul{padding-left:1.2em}article li+li{margin-top:8px}
 article h3{font:600 21px/1.2 Zilla,serif;margin-top:28px}
 article .lead{font-size:21px;line-height:1.35}
 article img{display:block;width:100%;height:auto;border:6px solid var(--ink)}
 article a{color:var(--lapis);font-weight:600;text-underline-offset:3px}
-article a.go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--lapis);color:#fff;border-radius:4px;text-decoration:none}
+article a.go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:var(--lapis);color:#fff;border-radius:4px;text-decoration:none;box-shadow:inset 0 1px #ffffff40,0 2px 8px #2a170959;transition:background-color var(--quick) var(--ease),scale var(--slow) var(--spring)}
+article a.go:active{scale:.95}
 article a.go:hover{background:#2255ad}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 28px;padding:20px 0;border-block:3px double var(--ink)}
 dt{font:400 34px/1.1 Bevan,serif;color:#9c2a1b}
@@ -83,7 +95,7 @@ dt{font:400 34px/1.1 Bevan,serif;color:#9c2a1b}
 /* Plain page, only for browsers without 3D */
 .plain,.plain body{background:var(--papyrus);height:auto}
 .plain #plain{display:block}
-.plain body>:not(main){display:none}
+.plain body>:not(main){display:none!important} /* also beats the rules for single parts, or the empty 3D view would lie over the links */
 #plain .wrap{max-width:1040px;margin:auto;padding:28px max(5vw,16px) 80px}
 #plain article{padding:48px 0;border-bottom:3px double var(--ink)}
 #plain article:last-child{border:0}
@@ -105,13 +117,13 @@ th{font-weight:600;color:#7c2413}
 .bit div>.kit{margin-top:16px}
 .kit li{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 9px;border:1.5px solid #2a170959;border-radius:8px;background:#f3dfae;font-weight:600;font-size:17px;line-height:1.2}
 .kit svg{flex:none;width:21px;height:21px;fill:var(--lapis)}
-dialog.card{height:fit-content;max-height:calc(100dvh - 140px);width:min(480px,100% - 28px);margin:auto 28px 130px auto;border:2px solid var(--ink);border-radius:12px;box-shadow:0 18px 60px #000b}
+dialog.card{height:fit-content;max-height:calc(100dvh - 140px);width:min(480px,100% - 28px);margin:auto 28px 130px auto;border:2px solid var(--ink);border-radius:12px;background:var(--fibres) var(--papyrus);box-shadow:var(--leaf),0 18px 60px #000b}
 dialog.card::backdrop{background:#0d050233}
 .card #paper{padding:26px 26px 28px}
 .card .bit{margin:0}
-.card #shut{position:static;order:1;align-self:flex-end;flex:none;margin:0 14px 10px;min-height:40px;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.card #shut{position:static;order:1;align-self:flex-end;flex:none;margin:0 14px 10px;min-height:44px;background:none;box-shadow:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .card #shut:hover{background:#d0a95c}
-dialog.card[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog.card{flex-direction:column;overflow:hidden}dialog.card[open]{display:flex}
 .card #paper{min-height:0;overflow:auto;padding-bottom:10px}
 .card :is(th,td){padding-block:4px}
 
@@ -119,7 +131,7 @@ dialog.card[open]{display:flex;flex-direction:column;overflow:hidden}
 @media(max-width:720px){
   #bar{bottom:10px;min-height:0;grid-template-columns:50px 1fr 50px}
   #back{border:0;grid-area:1/1}
-  #next{grid-area:1/3;min-width:0;padding:0;background:none;color:var(--gold)}
+  #next{grid-area:1/3;min-width:0;padding:0;background:none;box-shadow:none;color:var(--gold)}
   #next:hover{background:#3b2413}
   #next span{display:none}
   #tools .small{display:block}
@@ -132,25 +144,29 @@ dialog.card[open]{display:flex;flex-direction:column;overflow:hidden}
   .bit{gap:16px}.bit img{width:112px}
   #say{top:122px;width:calc(100% - 28px)}
 }
-@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}#gate{transition:none}}
 .links{display:flex;flex-wrap:wrap;gap:12px}
 /* Contact links as round gold icons */
 .icons{display:flex;flex-wrap:wrap;gap:14px}
-.icons a,#tools .icon{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;color:#f3c65a;background:radial-gradient(circle at 38% 30%,#24406f,#0a1428);border:2px solid #e2ab3c;box-shadow:inset 0 0 0 3px #0a1428,inset 0 0 0 4px #e2ab3c80;transition:transform .15s,color .15s}
-.icons a:hover,#tools .icon:hover{color:#fff0bd;transform:translateY(-2px) scale(1.05)}
+.icons a,#tools .icon{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;color:#f3c65a;background:radial-gradient(circle at 38% 30%,#24406f,#0a1428);border:2px solid #e2ab3c;box-shadow:inset 0 0 0 3px #0a1428,inset 0 0 0 4px #e2ab3c80;transition:color var(--quick) var(--ease),scale var(--slow) var(--spring),translate var(--slow) var(--spring)}
+.icons a:hover,#tools .icon:hover{color:#fff0bd;translate:0 -2px;scale:1.05}
+.icons a:active,#tools .icon:active{translate:none;scale:.95}
 .icons svg,#tools .icon svg{width:24px;height:24px;fill:currentColor;stroke:none}
 #tools .icon{width:50px;height:50px}#tools .icon svg{width:21px;height:21px}
 blockquote{margin-inline:0;font:400 clamp(24px,4vw,32px)/1.25 Bevan,serif;text-wrap:balance}
 blockquote+blockquote{padding-top:24px;border-top:3px double var(--ink)}
 cite{display:block;margin-top:10px;font:600 17px/1.4 Zilla,serif}
-/* Signs on the ways out of a room */
-#exits button{position:fixed;left:0;top:0;min-height:40px;padding:0 14px;font-size:16px;background:#1b0f08d9;border:2px solid #f2b63299;white-space:nowrap;will-change:transform}
-#exits button:hover{background:#59371d;border-color:var(--gold)}
+/* Signs on the ways out of a room. They are placed with `transform`, which `scale` would multiply and throw
+   across the screen, so the board behind the words does the springing instead. */
+#exits button{position:fixed;left:0;top:0;min-height:40px;padding:0 14px;font-size:16px;background:none;box-shadow:none;white-space:nowrap;will-change:transform}
+#exits button::before{content:'';position:absolute;inset:0;z-index:-1;border:2px solid #f2b63299;border-radius:4px;background:linear-gradient(#2e1c10d9,#170c06d9);box-shadow:inset 0 0 0 2px #140b0699,inset 0 0 0 3px #f2b63226,0 4px 16px #0008;transition:border-color var(--quick) var(--ease),background-color var(--quick) var(--ease),box-shadow var(--quick) var(--ease),scale var(--slow) var(--spring)}
+#exits button:hover::before{background-color:#7a4a24;border-color:var(--gold);scale:1.04;box-shadow:inset 0 0 0 2px #140b0699,inset 0 0 0 3px #f2b63240,0 0 18px #f2b63259}
+#exits button:active{scale:none;translate:0 1px}#exits button:active::before{scale:.95}
+#exits button.way{font-size:15px;padding:0 12px}
 #exits button[hidden]{display:none}
 .frac{display:flex;align-items:center;gap:10px;margin-top:16px;font:400 30px Bevan,serif}.frac input{width:110px!important;text-align:center}
 .sum{font:400 clamp(24px,5vw,34px)/1.35 Bevan,serif;overflow-wrap:anywhere}
 .eg{font:44px/1.3 Glyphs,serif;overflow-wrap:anywhere}
-@media(max-width:720px){#exits button{font-size:14px;padding:0 10px;min-height:44px}}
+@media(max-width:720px){#exits button{font-size:14px;padding:0 10px;min-height:44px}#exits button.way{font-size:13px;padding:0 9px}}
 article img.me{width:min(300px,100%)}
 .when{margin-block:2px 6px;font-weight:600}
 #map{z-index:3;max-height:calc(100dvh - 90px);overflow:auto}
@@ -158,3 +174,32 @@ article img.me{width:min(300px,100%)}
 #map li button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%}
 #map small{font-size:14px;font-weight:400}
 @media(min-width:721px){#map{width:330px}}
+
+/* Coming and going. Things are shown and hidden with `hidden` or showModal(); older browsers just switch them.
+   Only `translate`, `scale` and `opacity` move, because `transform` already holds each one's place. */
+#map,#tip,#say,#bar,#top,dialog,dialog::backdrop{transition:opacity var(--slow) var(--ease),translate var(--slow) var(--ease),scale var(--slow) var(--ease),display var(--slow),overlay var(--slow);transition-behavior:allow-discrete}
+#tip,#map{transition-duration:var(--quick)}
+#map{transform-origin:100% 0}
+#map[hidden]{opacity:0;translate:0 -8px;scale:.97}
+#say[hidden]{opacity:0;translate:0 -10px}
+#tip[hidden]{opacity:0;translate:0 6px}
+#bar[hidden]{opacity:0;translate:0 24px}
+#top[hidden]{opacity:0}
+dialog:not([open]){opacity:0;translate:56px 0}
+dialog.card:not([open]){translate:0 18px;scale:.97}
+dialog:not([open])::backdrop{opacity:0}
+:is(#map,#say,#bar,#top)[hidden],:is(#top,#bar)[hidden] *,dialog:not([open]),dialog:not([open]) *{pointer-events:none}
+@starting-style{
+  #map{opacity:0;translate:0 -8px;scale:.97}
+  #say{opacity:0;translate:0 -10px}
+  #tip{opacity:0;translate:0 6px}
+  #bar{opacity:0;translate:0 24px}
+  #top{opacity:0}
+  dialog[open]{opacity:0;translate:56px 0}
+  dialog.card[open]{translate:0 18px;scale:.97}
+  dialog[open]::backdrop{opacity:0}
+  #exits button{opacity:0;translate:0 8px}
+  #tools button,#tools .icon{opacity:.3}
+}
+@media(max-width:720px){#map{transform-origin:0 0}}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}

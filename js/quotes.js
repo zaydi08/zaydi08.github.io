@@ -4,6 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { canvas, rnd } from './textures.js';
 
 const FACE = 'Carved', TAU = Math.PI * 2;
+const SOLID = 225; // seams where two strokes overlap are not quite opaque, and are not edges
 const clamp = v => Math.max(0, Math.min(1, v));
 const shine = { value: -1 }; // where the glint is on its way across the lettering
 export const setShine = t => { shine.value = t; };
@@ -11,25 +12,23 @@ export const setShine = t => { shine.value = t; };
 // `shapes(g, outline, grow)` draws whatever is filled, or its outline when `outline` is set. `fat` thickens it by that many pixels.
 // `lines` are [width, path] pairs. `gain(y)` lifts the gold in small lettering. Returns the material for a wall decal.
 function engrave(W, H, deep, shapes, { lines = [], fat = 0, gain } = {}) {
-  const layer = () => { const g = canvas(W, H).getContext('2d', { willReadFrequently: true }); g.lineJoin = g.lineCap = 'round'; return g; };
-  const g = layer(), f = layer(), m = layer(), full = deep + fat, tone = (g, v) => { const k = Math.round(Math.min(1, v / full) * 255); g.fillStyle = g.strokeStyle = `rgb(${k},${k},${k})`; };
-  // Depth grows with distance from the edge. Outlines of shrinking width leave that distance behind as grey.
-  const step = Math.max(1, deep / 14);
-  tone(f, full); shapes(f, false); for (let d = deep; d > 0; d -= step) { tone(f, fat + d - step / 2); f.lineWidth = d * 2; shapes(f, true); }
-  m.fillStyle = m.strokeStyle = '#fff'; shapes(m, false); f.globalCompositeOperation = 'destination-in'; f.drawImage(m.canvas, 0, 0);
-  for (let d = fat; d > 0; d--) { tone(g, fat - d + .5); g.lineWidth = d * 2; shapes(g, true); } g.drawImage(f.canvas, 0, 0);
-  if (fat) { m.lineWidth = fat * 2; shapes(m, true); }
-  for (const [w, path] of lines) { for (let d = 0; d < w / 2; d++) { tone(g, d + .5); g.lineWidth = w - d * 2; g.beginPath(); path(g); g.stroke(); } m.lineWidth = w; m.beginPath(); path(m); m.stroke(); }
-  const src = g.getImageData(0, 0, W, H).data, mask = m.getImageData(0, 0, W, H).data, n = W * H, D = new Float32Array(n), S = new Float32Array(n);
-  for (let i = 0; i < n; i++) D[i] = src[i * 4] * src[i * 4 + 3] / 65025 * full;
+  const g = canvas(W, H).getContext('2d', { willReadFrequently: true }), full = deep + fat, n = W * H; g.lineJoin = g.lineCap = 'round'; g.fillStyle = g.strokeStyle = '#fff';
+  shapes(g, false); if (fat) { g.lineWidth = fat * 2; shapes(g, true); } for (const [w, path] of lines) { g.lineWidth = w; g.beginPath(); path(g); g.stroke(); }
+  const mask = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer), D = new Float32Array(n), S = new Float32Array(n), X = new Int16Array(n), Y = new Int16Array(n);
+  // Depth grows with distance from the edge. Two sweeps hand each pixel the nearest edge pixel its neighbours know of.
+  // Edge pixels are part covered, which says where inside them the edge runs.
+  for (let i = 0; i < n; i++) { const a = mask[i] >>> 24; D[i] = a > SOLID ? 1e6 : a / 255 - .5; }
+  const ask = (i, j, dx, dy) => { if (D[j] - 1.42 >= D[i]) return; const x = X[j] + dx, y = Y[j] + dy, s = i + x + y * W, d = Math.sqrt(x * x + y * y) + D[s]; if (d < D[i]) { D[i] = d; X[i] = x; Y[i] = y; } };
+  for (let y = 1; y < H; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++) if (mask[i] >>> 24 > SOLID) { ask(i, i - 1, -1, 0); ask(i, i - W - 1, -1, -1); ask(i, i - W, 0, -1); ask(i, i - W + 1, 1, -1); }
+  for (let y = H - 2; y >= 0; y--) for (let x = W - 2, i = y * W + x; x > 0; x--, i--) if (mask[i] >>> 24 > SOLID) { ask(i, i + 1, 1, 0); ask(i, i + W + 1, 1, 1); ask(i, i + W, 0, 1); ask(i, i + W - 1, -1, 1); }
+  for (let i = 0; i < n; i++) { const d = D[i]; D[i] = d < 0 ? 0 : d > full ? full : d; }
   for (let i = 1; i < n - 1; i++) S[i] = (D[i - 1] + D[i] * 2 + D[i + 1]) / 4;
   for (let i = W; i < n - W; i++) D[i] = (S[i - W] + S[i] * 2 + S[i + W]) / 4;
-  const color = new Uint8Array(n * 4), bump = new Uint8Array(n * 4); let grit = 0;
-  for (let y = 0; y < H; y++) for (let x = 0, lift = gain ? gain(y) : 1; x < W; x++) {
-    const i = y * W + x, k = ((H - 1 - y) * W + x) * 4, a = mask[i * 4 + 3]; // textures start at the bottom row
-    color[k] = 26; color[k + 1] = 12; color[k + 2] = 5; bump[k] = bump[k + 1] = 128; bump[k + 2] = 255; if (!a) continue;
+  const color = new Uint8Array(n * 4), bump = new Uint8Array(n * 4); new Uint32Array(color.buffer).fill(0x00050c1a); new Uint32Array(bump.buffer).fill(0x00ff8080); let grit = 0;
+  for (let y = 0; y < H; y++) for (let x = 0, lift = gain ? gain(y) : 1, i = y * W, k = (H - 1 - y) * W * 4; x < W; x++, i++, k += 4) { // textures start at the bottom row
+    const a = mask[i] >>> 24; if (!a) continue;
     grit = grit * .6 + (rnd() - .5) * .4;
-    const dx = (D[i + 1] || 0) - (D[i - 1] || 0), up = (D[i - W] || 0) - (D[i + W] || 0), l = Math.hypot(dx * .75, up * .75, 1), nx = dx * .75 / l, ny = up * .75 / l, nz = 1 / l;
+    const dx = ((D[i + 1] || 0) - (D[i - 1] || 0)) * .75, up = ((D[i - W] || 0) - (D[i + W] || 0)) * .75, nz = 1 / Math.sqrt(dx * dx + up * up + 1), nx = dx * nz, ny = up * nz;
     bump[k] = nx * 127 + 128; bump[k + 1] = ny * 127 + 128; bump[k + 2] = nz * 127 + 128; bump[k + 3] = clamp((D[i] * lift / full - .38) * 2.6) * 255;
     // Painted-in shading, so the cut still reads where no torch reaches: light falls from the upper left
     const v = clamp((ny * .8 - nx * .45 + nz * .08) * 1.3 + grit * .2), q = 1 - D[i] / full * .3;
