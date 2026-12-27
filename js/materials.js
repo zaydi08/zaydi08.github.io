@@ -60,8 +60,8 @@ export function makeSurroundings(renderer, sky) {
 // shade: what the darkest parts lean toward. Every room keeps warm flames against cool shadow.
 const M = o => ({ sky: 0x8fa9d8, ground: 0x4d3a2c, fill: .42, fog: 0x140c08, thick: .021, lamp: 0xffa45c, lamps: 1, env: .5, shade: 0x0b1a33, light: 0xffe9cc, lift: .1, bright: 1, bloom: 1, ...o });
 export const MOODS = {
-  gate: M({ sky: 0x9fb8dc, ground: 0x7d5230, fill: 1, fog: 0xd99a68, env: .55, shade: 0x1b2c4e, light: 0xffe2b8, bright: 1.02 }),
-  summit: M({ sky: 0x8a86c0, ground: 0x7a4430, fill: .9, fog: 0xc96f4a, env: .6, shade: 0x2c1f4a, light: 0xffd2a0, bright: 1 }),
+  gate: M({ sky: 0xa9c0e0, ground: 0x8a7256, fill: 1, fog: 0xc9bca6, env: .55, shade: 0x1b2636, light: 0xfff4e4, bright: 1.02 }),
+  summit: M({ sky: 0x8d9cc0, ground: 0x6e5644, fill: .9, fog: 0xa88a70, env: .6, shade: 0x1c2233, light: 0xffeedb, bright: 1 }),
   entry: M({ fill: .3 }), hall: M({ fill: .46 }), projects: M({ fill: .44, sky: 0x86a0dc }),
   well: M({ sky: 0x4fc4d8, ground: 0x145a66, fill: .62, fog: 0x04161c, lamp: 0xffb074, lamps: .62, shade: 0x032a38, light: 0xe2f4f0, env: .45 }),
   stones: M({ sky: 0x9ab0d4, fill: .44, lamp: 0xffa860 }), sky: M({ sky: 0x7f93d8, fill: .5, ground: 0x5e4630, fog: 0x100c14 }),
