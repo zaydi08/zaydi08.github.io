@@ -48,13 +48,13 @@ let leaf; function patina() {
   const im = g.getImageData(0, 0, n, n), h = im.data, H = Float32Array.from({ length: n * n }, (_, i) => h[i * 4]); for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { const q = (a, b) => H[Math.min(n - 1, Math.max(0, y + b)) * n + Math.min(n - 1, Math.max(0, x + a))]; h[i * 4] = 128 + (q(-1, 0) - q(1, 0) + q(-2, -1) - q(2, -1) + q(-2, 1) - q(2, 1)) * 1.1; h[i * 4 + 1] = 128 + (q(0, -1) - q(0, 1) + q(-1, -2) - q(-1, 2) + q(1, -2) - q(1, 2)) * 1.1; h[i * 4 + 2] = smudge[i * 4]; } g.putImageData(im, 0, 0);
   leaf = texture(c, { color: false }); leaf.wrapS = leaf.wrapT = THREE.MirroredRepeatWrapping; return leaf;
 }
-export function aged(m, shine = .05) {
+export function aged(m, shine = .05, dusty = .5) {
   m.onBeforeCompile = s => {
-    s.uniforms.leaf = { value: patina() }; s.uniforms.shine = { value: shine };
+    s.uniforms.leaf = { value: patina() }; s.uniforms.shine = { value: shine }; s.uniforms.dusty = { value: dusty };
     s.vertexShader = 'varying vec3 vAt,vN;varying float vTop;varying mat3 vTurn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vN=normal;vTurn=mat3(modelMatrix);vTop=normalize(vTurn*normal).y;');
-    s.fragmentShader = 'varying vec3 vAt,vN;varying float vTop;varying mat3 vTurn;uniform sampler2D leaf;uniform float shine;\n' + s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+    s.fragmentShader = 'varying vec3 vAt,vN;varying float vTop;varying mat3 vTurn;uniform sampler2D leaf;uniform float shine,dusty;\n' + s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       vec3 aw=vN*vN,aq=vAt*1.7+vec3(.37,.21,.63),ax=texture2D(leaf,aq.zy).xyz,ay=texture2D(leaf,aq.xz).xyz,az=texture2D(leaf,aq.xy).xyz,am=ax*aw.x+ay*aw.y+az*aw.z;
-      float smudge=smoothstep(.3,.72,am.z),dust=smoothstep(.35,1.,vTop)*(.12+.5*smoothstep(.4,.75,am.z*.6+texture2D(leaf,aq.xz*3.7).z*.4))*mix(.5,.3,metalnessFactor);
+      float smudge=smoothstep(.3,.72,am.z),dust=smoothstep(.35,1.,vTop)*(.12+.5*smoothstep(.4,.75,am.z*.6+texture2D(leaf,aq.xz*3.7).z*.4))*mix(dusty,.3,metalnessFactor);
       roughnessFactor=clamp(roughnessFactor+(smudge-.35)*mix(.12,.3,metalnessFactor),.06,1.);
       diffuseColor.rgb*=mix(mix(vec3(.62,.66,.74),vec3(1.12,1.08,1.),smudge),mix(vec3(1.),vec3(.8,.66,.5),smudge),metalnessFactor);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.235,.165),dust);roughnessFactor=mix(roughnessFactor,.95,dust);metalnessFactor*=1.-dust;`)
@@ -62,6 +62,15 @@ export function aged(m, shine = .05) {
       normal=normalize(normal+mat3(viewMatrix)*vTurn*(vec3(0.,ax.y-.5,ax.x-.5)*aw.x+vec3(ay.x-.5,0.,ay.y-.5)*aw.y+vec3(az.x-.5,az.y-.5,0.)*aw.z)*mix(.14,.27,metalnessFactor));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*metalnessFactor*shine;'); // metal keeps a trace of its own colour where a dark room gives it nothing to mirror
   }; m.customProgramCacheKey = () => 'aged'; return m;
+}
+
+// Real lapis: near-black blue stone, clouded with a lighter blue, veined with white calcite and peppered with fool's gold
+function lazuli() {
+  const n = 512, c = canvas(n), g = c.getContext('2d'), wrap = (x, y, r, f) => { for (const a of [-n, 0, n]) for (const b of [-n, 0, n]) if (x + a > -r && x + a < n + r && y + b > -r && y + b < n + r) { g.save(); g.translate(x + a, y + b); f(); g.restore(); } }; g.fillStyle = '#121d44'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 420; i++) { const r = 6 + at(i + 11) ** 2 * 54, q = g.createRadialGradient(0, 0, 0, 0, 0, r), col = ['#1c3273', '#0a1129', '#24408a', '#0d1735'][i % 4]; q.addColorStop(0, col + '55'); q.addColorStop(1, col + '00'); wrap(at(i) * n, at(i + 500) * n, r, () => { g.rotate(at(i + 70) * 3); g.scale(1, .45); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); }); }
+  for (let i = 0; i < 15; i++) { let a = .5 + (at(i + 33) - .5) * 1.1, x = 0, y = 0; const p = new Path2D(), l = 14 + at(i + 44) * 26; p.moveTo(0, 0); for (let j = 0; j < l; j++) { a += (at(i * 50 + j) - .5) * .9; x += Math.cos(a) * 6; y += Math.sin(a) * 6; p.lineTo(x, y); } wrap(at(i + 90) * n, at(i + 190) * n, 260, () => { for (const [w, s] of [[5, '#8ea0c81c'], [1.1, '#c9cedb70']]) { g.lineWidth = w * (.6 + at(i) * .9); g.strokeStyle = s; g.stroke(p); } }); }
+  for (let i = 0; i < 1500; i++) { const k = i % 6, x = (at((i / 9 | 0) + 700) + (at(i + 1300) - .5) * .16) * n, y = (at((i / 9 | 0) + 900) + (at(i + 2900) - .5) * .16) * n, r = k ? .5 + at(i) * .6 : .9 + at(i) * 1.1; g.fillStyle = i % 3 ? '#b8924a' : '#d9bd78'; wrap(x, y, 3, () => g.fillRect(-r / 2, -r / 2, r * 1.3, r)); }
+  return texture(c);
 }
 
 // ---------- Shapes ----------
@@ -243,7 +252,7 @@ export function buildCoffin({ T, M, inside, mesh, touch, low }) {
   put(fuse([moulding(2, LONG, [[0, .46], [0, 1.21]], { uv: (s, a, W, v, y) => (s % 2 ? uv.long : uv.front)(a / W + .5, y) }), moulding(2, LONG, arc(8, t => [.1 * (1 - Math.cos(t * Math.PI / 2)), 1.23 + .165 * Math.sin(t * Math.PI / 2)]), { uv: (s, a, W, v, y) => uv.leaves(.5 + a / 4.05, y) })]), chest);
   put(fuse([moulding(2, LONG, [[-.05, .35], [.05, .35], [.055, .37], [.055, .43], [.045, .455], [0, .46]]), moulding(2, LONG, roll(1.215, .026)), moulding(2, LONG, [[.1, 1.392], [.112, 1.4], [.112, 1.435], [.1, 1.45], [-.14, 1.45], [-.15, 1.44], [-.15, .9]])]), gilt);
   // Lid
-  const deep = M.lapis.clone(); deep.color.set(0x66708f); aged(deep);
+  const deep = M.lapis.clone(); deep.color.set(0x66708f); deep.map = lazuli(); deep.color.set(0xffffff); deep.normalMap = deep.aoMap = deep.roughnessMap = null; deep.roughness = .2; aged(deep, 0, .16);
   put(moulding(2.1, 3.8, [[-1.04, 0], [-.012, 0], [0, .012], [0, .1], [-.015, .115], [-.03, .118]]), gilt, 0, 0, 0, figure); put(moulding(2.1, 3.8, [[-.03, .115], [-.045, .15], [-.075, .18], [-.12, .2]], { cap: 1, tile: 2.6 }), deep, 0, 0, 0, figure);
   put(fuse([moulding(1.78, 3.46, [[.012, .195], [.012, .215], [0, .222], [-.03, .222], [-.042, .215], [-.042, .195]])]), gilt, 0, 0, 0, figure);
   const king = new THREE.Group(); king.position.set(0, .2, .02); figure.add(king); put(bodyShape(low ? 50 : 84, low ? 84 : 140), skin, 0, 0, 0, king);
