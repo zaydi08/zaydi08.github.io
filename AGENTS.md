@@ -3,13 +3,13 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-27 23:45 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2026-12-27 23:50 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline origin/main..origin/<branch>` for both branches below, and trust git over this file.
 
 ## What Zayd wants
 
 A quirky pyramid that visitors explore to learn about Zayd: a guided 3D tour, live at https://zaydi08.github.io.
-Two jobs are under way. Both paused at about 22:30 UTC on 2026-12-27 with unpushed work, and had pushed nothing new by the time above:
+Two jobs are under way, both with work in progress on their own branches and neither finished:
 
 1. **Architecture.** In Zayd's words: "projects room should lead to tunnels that go up and down to find projects, and the
    treasury in the same way should contain fun facts, my interests etc, a room to shoot hoop quotes i like etc".
@@ -24,46 +24,63 @@ A complete, working set of tunnels comes before extra polish.
 | | Architecture | Graphics |
 |---|---|---|
 | Branch | `claude/project-thread-i0vtuk` | `claude/project-thread-38c6n8` |
-| Last pushed commit | `59502f3`, already in `main` | `27d1da2`, one commit ahead of `main` |
-| Both start from | `main` at `c4552c3` | `main` at `c4552c3` |
+| Last commit seen | `0b3b663`, work in progress | `2a3bce2`, work in progress |
+| Site runs at that commit | **No** (its author says so) | Not confirmed; the pieces are not checked in renders yet |
+
+Both start from `main` at `c4552c3`, which is the live site. Merge neither branch until it runs and has been tested.
 
 ### Architecture
 
-- Done and live: the cinematic look, the first (flat) winding passages, and the fix for the freeze on the first walk in.
-- Started, nothing pushed yet: the up-and-down tunnels and the split of the treasury. If the branch still shows
-  `59502f3`, this has to be built from the plan below.
+Done and live: the cinematic look, the first (flat) winding passages, and the fix for the freeze on the first walk in.
+
+On the branch at `0b3b663`, half-finished:
+
+- `js/route.js`: the new plan. `ROOMS` lists every room and how far it moves (`at`: Flyover 6.4 m up, physics 6.4 m down,
+  WikiPulse 9.6 m down, the court 9.6 m down). It also holds the camera points, the tunnels with their stairs and slopes, `DOORS`,
+  `route()` for the shortest way, and `SIGNS` and `CLUES`, the painted signs that show which way each hidden room lies.
+- `js/den.js`: the treasury and its six rooms (music, math, library, court, quotes, fun facts), built from `ROOMS`.
+- `js/masonry.js` (new): rough blocks, worn steps and boulders for the tunnel walls.
+- The other architecture files (`maze`, `main`, `world`, `sight`, `play`, `projects`, `flyover`, `index.html`) are unchanged on the
+  branch, so they still expect the old plan.
 
 Next steps, in order:
 
-1. Tunnels with stairs and ramps (`js/route.js` for the plan, `js/maze.js` for the building), with the camera following the slopes.
-2. Each project at the end of its own way: physics engine deeper, WikiPulse deepest, Flyover up high. Move a whole room by
-   shifting its group (`W.cell.stones`, `W.cell.well`, `W.cell.sky`) after everything is built.
-3. Split `js/den.js` into six rooms (music, math, library, court for hoops, fun facts, quotes) plus a smaller treasury,
-   reached by tunnels.
-4. One `MOODS` line per new room at the end of that table in `js/materials.js`.
-5. Test every way through, the Next button, the map and direct links, on laptop and phone sizes. All three shortcuts must still
+1. Build the tunnels, stairs and slopes in `js/maze.js` from the new plan with `js/masonry.js`, and make the camera follow the slopes.
+2. Fit `js/world.js`, `js/sight.js`, `js/main.js` and `js/projects.js` to the new rooms. Move a whole room by shifting its group
+   (`W.cell.stones`, `W.cell.well`, `W.cell.sky`) after everything is built. Get the site running again.
+3. Add one `MOODS` line per new room at the end of that table in `js/materials.js`.
+4. Test every way through, the Next button, the map and direct links, on laptop and phone sizes. Those three shortcuts must still
    work for someone in a hurry.
-6. Update `README.md`, merge to `main`, and check the live site.
+5. Update `README.md`, merge to `main`, and check the live site.
 
 ### Graphics
 
-- Pushed: `js/sculpt.js`, a tool that models animals from soft lumps (`limb`, `lump`, `both`, `field`, `sculpt`) and grows
-  fur on them (`pelt`, `furMaterial`). At `27d1da2` nothing uses it yet.
-- Started, nothing pushed yet: cats, camel, desert and pyramid, sarcophagus and mine (one agent each), plus limestone, metal,
-  flames, natural light and the camera look. If the branch still shows `27d1da2`, build these again from the list below.
+Done: `js/sculpt.js`, which turns blended lumps into a smooth skin and grows fur on it (`sculpt`, `limb`, `lump`, `both`, `pelt`,
+`furMaterial`).
+
+On the branch at `2a3bce2`, half-finished:
+
+- `js/cats.js`: living, furry cats, or carved statues with `{ stone: true }`.
+- `js/more.js`: the camel and the portrait frame.
+- `js/outdoors.js`: natural pyramid stone, palms, sand and sky, with new `gate` and `summit` values in `MOODS`.
+- `js/coffin.js`: a human face on the sarcophagus.
+- `js/links.js`, `js/work.js`, `js/mine.js`: worn metal, wood and rock.
+
+Not started: realistic limestone, metal and wood (`js/textures.js`, `js/materials.js`), less orange light, the final tone
+(`js/post.js`), flames (`js/effects.js`) and the engraved quotes (`js/quotes.js`).
 
 Next steps, in order:
 
-1. Realistic cats, camel, desert and pyramid, sarcophagus and gold, and the mine.
-2. Real limestone, natural light and a camera look.
-3. Check speed, download size and that all text is still readable.
-4. Merge with the new tunnels and publish.
+1. Check each half-finished piece in renders and fix it.
+2. Do the walls, the light and the tone, then flames and quotes.
+3. Check speed on laptop and phone, download size, and that all text is still readable.
+4. Merge to `main` in small steps, and join up with the new tunnels.
 
 ## Who owns which files
 
 The two jobs agreed this so that they never edit the same lines.
 
-- **Architecture:** `route`, `maze`, `main`, `world`, `sight`, `den`, `play`, `projects`, `flyover`, `find` (all `.js`),
+- **Architecture:** `route`, `maze`, `main`, `world`, `sight`, `den`, `play`, `projects`, `flyover`, `find`, `masonry` (all `.js`),
   `index.html`, `css/`, `README.md`.
 - **Graphics:** `materials`, `textures`, `post`, `effects`, `shapes`, `cats`, `coffin`, `outdoors`, `more`, `quotes`, `stones`,
   `links`, `hover`, `well`, `sculpt`, and the looks inside `mine` and `work`. It also gets the looks in `den` and `play` once
@@ -80,6 +97,7 @@ Agreed between them:
   for two edits, not made on any pushed branch yet: in `js/world.js`, `const cat = (scale, how) => makeCat(M, mesh, scale, how);`,
   and in `js/maze.js`, `{ stone: true }` for the cats in `statue()`, the queen by the pool and the boat crew. Both are safe to
   add before the new cats land.
+- Everything is made in code: no downloaded models or textures.
 - Furred meshes carry `userData.loose = true` and a color attribute, so `melt()` skips them.
 - New props should be plain and realistically proportioned.
 
