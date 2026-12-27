@@ -38,7 +38,7 @@ export async function startStones({ W, sound, plate }) {
   const o = new THREE.Object3D(), col = new THREE.Color(); o.scale.set(1, 1, 1); let shot = 0, on = false, acc = 0, float = false, said = 0, cost = 0, touched = false, first = 0, hush = 0, busy = 0;
 
   // What the block missing from the bottom course makes room for
-  const under = makeCat({ ...M, basalt: M.gold, gold: M.lapis }, (g, m, x = 0, y = 0, z = 0, p) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; p.add(q); return q; }, .34);
+  const under = makeCat({ ...M, basalt: M.gold, gold: M.lapis }, (g, m, x = 0, y = 0, z = 0, p) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; p.add(q); return q; }, .34, { stone: true });
   under.position.set(BASE[0], 0, BASE[1]); under.rotation.y = -Math.PI / 2; room.add(under);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.1, 1.4), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1; under.add(hit); W.touch?.(hit, 'You looked', 'under'); hit.userData.of = [under];
 
