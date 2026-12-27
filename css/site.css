@@ -100,6 +100,11 @@ th{font-weight:600;color:#7c2413}
 .bit a{color:var(--lapis);font-weight:600;text-underline-offset:3px}
 .bit h3{font:400 25px/1.1 Bevan,serif;margin:0;text-wrap:balance}
 .bit .when{margin-block:7px 0;color:#7c2413}
+/* Tools used in a job: a logo and a name each */
+.kit{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+.bit div>.kit{margin-top:16px}
+.kit li{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 9px;border:1.5px solid #2a170959;border-radius:8px;background:#f3dfae;font-weight:600;font-size:17px;line-height:1.2}
+.kit svg{flex:none;width:21px;height:21px;fill:var(--lapis)}
 dialog.card{height:fit-content;max-height:calc(100dvh - 140px);width:min(480px,100% - 28px);margin:auto 28px 130px auto;border:2px solid var(--ink);border-radius:12px;box-shadow:0 18px 60px #000b}
 dialog.card::backdrop{background:#0d050233}
 .card #paper{padding:26px 26px 28px}

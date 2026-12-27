@@ -15,6 +15,8 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | Flyover's room: the sand, the planes and the search | `js/flyover.js` |
 | The real video Flyover placed: the map in the hall and on its wall | `js/find.js` (US outlines in `js/usa.js`) |
 | Treasury (math, music, books) | `js/den.js`, list of pictures in `js/art.js` |
+| Tools shown on a job card | the `kit` lists in `#work` in `index.html`; their logos are the `t-` symbols at the top |
+| Resume | replace `resume/Zayd-Ibrahim-Resume.pdf` and keep its name |
 | Photo and covers | `img/` (replace a file and keep its name) |
 | How the quotes are cut into the walls | `js/quotes.js` |
 | Gold contact icons in the tomb | the links in `#contact` in `index.html`, and `js/links.js` |
