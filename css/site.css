@@ -95,17 +95,6 @@ dt{font:400 34px/1.1 Bevan,serif;color:#9c2a1b}
 .bit div>*+*{margin-top:10px}
 .bit h3{font:400 25px/1.1 Bevan,serif;margin:0;text-wrap:balance}
 .bit .when{margin-block:7px 0;color:#7c2413}
-
-/* The clip that plays under an album. YouTube asks for a player at least 200px tall */
-.card .bit:has(.tune){flex-wrap:wrap}
-.card .bit:has(.tune)>div{flex:1 1 190px}
-.card .bit:has(.tune) img{width:clamp(88px,26vw,150px)}
-.tune{flex:1 0 100%}
-.tune iframe{display:block;width:100%;height:232px;border:0;border-radius:6px;background:#1c0f06}
-.tune p{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:10px 0 0;min-height:32px}
-.tune span:empty{display:none}
-.tune a{color:var(--lapis);font-weight:600;text-underline-offset:3px}
-.tune button{padding:0;min-height:32px;background:none;border:0;color:var(--lapis);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 dialog.card{height:fit-content;max-height:calc(100dvh - 140px);width:min(480px,100% - 28px);margin:auto 28px 130px auto;border:2px solid var(--ink);border-radius:12px;box-shadow:0 18px 60px #000b}
 dialog.card::backdrop{background:#0d050233}
 .card #paper{padding:26px 26px 28px}
@@ -129,7 +118,6 @@ dialog.card::backdrop{background:#0d050233}
   #top{justify-content:flex-start;gap:6px}#top>*{padding:0 11px;font-size:15px}
   dialog.card{margin:auto auto 14px;width:calc(100% - 28px)}
   .bit{gap:16px}.bit img{width:112px}
-  .tune iframe{height:210px}
   #say{top:122px;width:calc(100% - 28px)}
 }
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}#gate{transition:none}}

@@ -6,7 +6,6 @@ import { startWell } from './well.js';
 import { startStones } from './stones.js';
 import { setShine } from './quotes.js';
 import { startPlay } from './play.js';
-import { startPreview, stopPreview } from './preview.js';
 import { startFlyover } from './flyover.js';
 import { sound } from './sound.js';
 
@@ -209,7 +208,7 @@ async function start() {
     turnRight: { room: 'projects', button: 'Turn right', name: 'WikiPulse', text: 'Spots breaking news from Wikipedia edits.', look: [24.6, 2.75, -18.5], tall: [22.3, 2.75, -18.5], demo: 'wikipulse', scroll: 'wiki-pulse' },
     straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Estimates where a recording was made, from the planes in it.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', scroll: 'flyover' },
     denMath: { room: 'treasury', button: 'Math', text: 'Tap a trophy, or take a shot.', look: [-17.6, 2.95, -49], tall: [-17, 2.95, -49], back: [-17, 2.35, -35.3] },
-    denMusic: { room: 'treasury', button: 'Music', text: 'Four albums I love. Tap one to hear it.', look: [-28, 2.75, -41.8], back: [-12, 2.6, -41.8] },
+    denMusic: { room: 'treasury', button: 'Music', text: 'Four albums I love. Tap one.', look: [-28, 2.75, -41.8], back: [-12, 2.6, -41.8] },
     denBooks: { room: 'treasury', button: 'Books', text: 'Tap a book.', look: [-18.6, 3.1, -34.6], tall: [-18.7, 3.1, -34.6], back: [-17, 2.75, -47] },
   };
   let nook = null;
@@ -262,8 +261,7 @@ async function start() {
   // ---------- Things you can touch ----------
   let sayT; const hush = () => { $('say').hidden = true; };
   function say(t, ms = 5200) { if (!FACTS.includes(t)) delete $('say').dataset.label; $('say').textContent = t; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(hush, ms); }
-  function scroll(node, small) { $('paper').replaceChildren(node); $('scroll').classList.toggle('card', !!small); if (!$('scroll').open) $('scroll').showModal(); $('scroll').scrollTop = 0; sound.stone(small ? .2 : .4); small ? startPreview(node, on => sound.duck?.(on)) : stopPreview(); }
-  $('scroll').addEventListener('close', stopPreview);
+  function scroll(node, small) { $('paper').replaceChildren(node); $('scroll').classList.toggle('card', !!small); if (!$('scroll').open) $('scroll').showModal(); $('scroll').scrollTop = 0; sound.stone(small ? .2 : .4); }
   $('shut').onclick = () => $('scroll').close();
   $('scroll').onclick = e => { if (e.target === $('scroll')) $('scroll').close(); };
   $('paper').addEventListener('click', e => { const a = e.target.closest('a[data-stop]'); if (a) { e.preventDefault(); $('scroll').close(); go(byId(a.dataset.stop)); } });

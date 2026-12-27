@@ -24,7 +24,6 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | The stones | `js/stones.js` |
 | Background music | `native/heist.py` composes `audio/heist.mp3` (`python3 native/heist.py`, needs numpy and ffmpeg); its loudness is `MUSIC` in `js/sound.js` |
 | Hoops and penalties | `js/play.js` |
-| The clip each album plays | `data-song` (YouTube video id) and `data-from` (start, in seconds) on the album's link in `index.html`, and `js/preview.js` |
 
 `lib/engine.js` is github.com/zaydi08/physics-engine compiled to WebAssembly. Rebuild it with
 `native/build.sh path/to/physics-engine` (needs Emscripten; built with 4.0.10).
