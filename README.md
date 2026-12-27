@@ -23,6 +23,7 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | Portrait, camel, summit | `js/more.js` |
 | The stones | `js/stones.js` |
 | Hoops and penalties | `js/play.js` |
+| The clip each album plays | `data-song` (YouTube video id) and `data-from` (start, in seconds) on the album's link in `index.html`, and `js/preview.js` |
 
 `lib/engine.js` is github.com/zaydi08/physics-engine compiled to WebAssembly. Rebuild it with
 `native/build.sh path/to/physics-engine` (needs Emscripten; built with 4.0.10).
