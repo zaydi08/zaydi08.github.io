@@ -12,6 +12,7 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | Rooms, paintings, furniture | `js/world.js` |
 | WikiPulse's well | `js/well.js` |
 | Project hall | `js/projects.js` |
+| Flyover's room: the sand, the planes and the search | `js/flyover.js` |
 | Treasury (math, music, books) | `js/den.js`, list of pictures in `js/art.js` |
 | Photo and covers | `img/` (replace a file and keep its name) |
 | How the quotes are cut into the walls | `js/quotes.js` |

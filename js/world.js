@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { buildDen } from './den.js';
 import { buildProjects } from './projects.js';
+import { buildFlyover } from './flyover.js';
 import { buildWork } from './work.js';
 import { buildMore } from './more.js';
 import { buildLinks } from './links.js';
@@ -11,11 +12,14 @@ import { makeTextures, mural, column, glyph, sign, rnd, pick, INK, GLYPHS, canva
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // d: doorways as [side, centre, width, height]. A "0" side is left open (corridor ends).
+// far: reaches past the pyramid's slope, so it is only drawn while someone is near it.
 export const ROOMS = {
   entry:  { x: [-1.7, 1.7], z: [-16, 3], h: 3.7, open: 'ns' },
   hall:   { x: [-8, 8], z: [-34, -16], h: 8, d: [['s', 0, 3.4, 3.7], ['n', 0, 3, 3.6], ['w', -25, 3, 3.6], ['e', -25, 3, 3.6]], fancy: 1 },
   east:   { x: [8, 13], z: [-26.5, -23.5], h: 3.6, open: 'ew' },
-  projects: { x: [13, 33], z: [-31.5, -18.5], h: 7, d: [['w', -25, 3, 3.6], ['n', 28, 3, 3.6], ['s', 28, 3, 3.6]], fancy: 1 },
+  projects: { x: [13, 33], z: [-31.5, -18.5], h: 7, d: [['w', -25, 3, 3.6], ['n', 28, 3, 3.6], ['s', 28, 3, 3.6], ['e', -25, 3, 3.6]], fancy: 1 },
+  flyway: { x: [33, 35], z: [-26.5, -23.5], h: 3.6, open: 'ew', far: 1 },
+  sky:    { x: [35, 48], z: [-32, -18], h: 8.6, d: [['w', -25, 3, 3.6]], fancy: 1, far: 1 },
   physway: { x: [26.5, 29.5], z: [-33, -31.5], h: 3.6, open: 'ns' },
   stones: { x: [20, 36], z: [-50, -33], h: 8.5, d: [['s', 28, 3, 3.6]], fancy: 1 },
   wikiway: { x: [26.5, 29.5], z: [-18.5, -17], h: 3.6, open: 'ns' },
@@ -65,8 +69,8 @@ export function buildWorld(scene) {
     }
   }
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), nX = V(-1, 0, 0), nZ = V(0, 0, -1);
-  const soft = d => .42 + .58 * Math.min(1, d / 1.3);
-  for (const r of Object.values(ROOMS)) {
+  const soft = d => .42 + .58 * Math.min(1, d / 1.3), far = new THREE.Group(); inside.add(far);
+  const raise = r => {
     const [x0, x1] = r.x, [z0, z1] = r.z, w = x1 - x0, d = z1 - z0, open = r.open || '';
     const flat = (a, c, A, C) => soft(Math.min(open.includes('e') ? 9 : Math.min(a, A - a), open.includes('n') ? 9 : Math.min(c, C - c)));
     quad('floor', V(x0, 0, z1), X, nZ, w, d, { shade: (a, c) => flat(a, c, w, d) });
@@ -84,16 +88,17 @@ export function buildWorld(scene) {
       part(from, len, 0, r.h);
       if (r.fancy) quad('frieze', o.clone().setY(r.h - 1.35).addScaledVector(U.clone().cross(Y), .012), U, Y, len, 1, { tile: 1, step: 4 });
     }
-  }
-  const flush = () => { for (const [k, b] of Object.entries(bufs)) {
+  };
+  const flush = (into = inside) => { for (const [k, b] of Object.entries(bufs)) {
     delete bufs[k];
     const g = new THREE.BufferGeometry();
     if (k === 'frieze') for (let i = 0; i < b.u.length; i += 2) b.u[i] /= 4;
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-    const m = new THREE.Mesh(g, M[k]); m.receiveShadow = true; inside.add(m); if (k !== 'frieze') solid.push(m);
+    const m = new THREE.Mesh(g, M[k]); m.receiveShadow = true; into.add(m); if (k !== 'frieze') solid.push(m);
   } };
-  flush();
+  for (const r of Object.values(ROOMS)) if (!r.far) raise(r); flush();
+  for (const r of Object.values(ROOMS)) if (r.far) raise(r); flush(far);
 
   // ---------- Helpers ----------
   const mesh = (g, m, x = 0, y = 0, z = 0, parent = inside) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
@@ -141,7 +146,7 @@ export function buildWorld(scene) {
   doorway(0, -34, 'n', 3, 3.6, 'Burial chamber');
   doorway(-8, -25, 'w', 3, 3.6, 'Work'); doorway(8, -25, 'e', 3, 3.6, 'Projects'); doorway(0, -16, 's', 3.4, 3.7, 'Way out');
   doorway(28, -31.5, 'n', 3, 3.6, 'Physics engine'); doorway(28, -18.5, 's', 3, 3.6, 'WikiPulse');
-  doorway(13, -25, 'w', 3, 3.6, 'Way back'); doorway(-13, -25, 'e', 3, 3.6, 'Way back'); doorway(-26, -25, 'w', 3, 3.6, 'All aboard'); doorway(28, -33, 's', 3, 3.6, 'Way back'); doorway(28, -17, 'n', 3, 3.6, 'Way back'); doorway(-8, -37.1, 'e', 2.4, 3, 'Way back');
+  doorway(33, -25, 'e', 3, 3.6, 'Flyover'); far.add(doorway(35, -25, 'w', 3, 3.6, 'Way back').parent); doorway(13, -25, 'w', 3, 3.6, 'Way back'); doorway(-13, -25, 'e', 3, 3.6, 'Way back'); doorway(-26, -25, 'w', 3, 3.6, 'All aboard'); doorway(28, -33, 's', 3, 3.6, 'Way back'); doorway(28, -17, 'n', 3, 3.6, 'Way back'); doorway(-8, -37.1, 'e', 2.4, 3, 'Way back');
 
   // ---------- The cat ----------
   function cat(scale = 1) {
@@ -325,7 +330,7 @@ export function buildWorld(scene) {
     return g;
   });
 
-  const den = buildDen({ T, M, inside, mesh, box, decal, touch, torch, cat, torches, brazier, quote, carve }), projects = buildProjects({ T, M, inside, mesh, box, decal, touch, torch, cat, brazier, poster });
+  const den = buildDen({ T, M, inside, mesh, box, decal, touch, torch, cat, torches, brazier, quote, carve }), projects = buildProjects({ T, M, inside, mesh, box, decal, touch, torch, cat, brazier, poster }), fly = buildFlyover({ M, far, mesh, box, decal, touch, torch, cat });
 
   // ---------- Invisible ink, revealed by the visitor's torch ----------
   const ink = { torch: { value: V(0, -50, 0) } };
@@ -346,7 +351,7 @@ export function buildWorld(scene) {
   for (const z of [-3, -9.6]) torch(1.7, 2.3, z, 'e'); torch(-1.7, 2.3, -4.4, 'w');
   for (const s of [-1, 1]) { const w = s < 0 ? 'w' : 'e'; torch(s * 8, 2.8, -22.6, w); torch(s * 8, 2.8, -27.4, w); torch(s * 2.35, 2.7, -34, 'n'); torch(s * 10.5, 2.4, -26.5, 'n');
     torch(s * 1.5, 2.3, s < 0 ? -39.3 : -37, w); torch(s * 4, 2.4, -52, 'n'); }
-  for (const x of [14.3]) for (const z of [-30.2, -19.8]) brazier(x, z); for (const x of [18.6, 31.6]) { torch(x, 3, -31.5, 'n'); torch(x, 3, -18.5, 's'); } for (const z of [-28.6, -21.4]) torch(33, 3, z, 'e', .8);
+  for (const x of [14.3]) for (const z of [-30.2, -19.8]) brazier(x, z); for (const x of [18.6, 31.6]) { torch(x, 3, -31.5, 'n'); torch(x, 3, -18.5, 's'); } for (const z of [-27.25, -22.75]) torch(33, 2.7, z, 'e', .5);
   for (const x of [23.7, 32.3]) brazier(x, -34.4); for (const x of [22.8, 33.2]) torch(x, 3.2, -50, 'n'); for (const z of [-38.4, -47]) { torch(20, 3, z, 'w'); torch(36, 3, z, 'e'); }
   for (const x of [22.3, 33.7]) brazier(x, -15.9); for (const x of [23.7, 32.3]) torch(x, 3.3, -5, 's'); torch(21, 3, -11.4, 'w'); torch(35, 3, -11.4, 'e');
   torch(-6.5, 2.5, -46.2, 'w'); torch(9.5, 3, -49, 'w'); torch(9.5, 3, -43, 'w');
@@ -368,7 +373,7 @@ export function buildWorld(scene) {
   fire.frustumCulled = false; scene.add(fire);
 
   const links = buildLinks({ T, M, inside, touch });
-  return { ...more, links, work, den, projects, T, M, inside, outside, solid, torches, hits, boss, guard, water, well, lid, inner, slab, dj, part, ball, spots, scarabs, ink, fire, sky: outside.userData.sky, crown: outside.userData.crown };
+  return { ...more, links, work, den, projects, fly, far, T, M, inside, outside, solid, torches, hits, boss, guard, water, well, lid, inner, slab, dj, part, ball, spots, scarabs, ink, fire, sky: outside.userData.sky, crown: outside.userData.crown };
 }
 
 // ---------- Dusk in the desert ----------

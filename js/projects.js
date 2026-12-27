@@ -1,6 +1,8 @@
-// The project hall. Turn left for the physics engine, turn right for WikiPulse. Each has its own room behind it.
+// The project hall. Turn left for the physics engine, right for WikiPulse, or go straight on for Flyover.
+// Each has its own room behind it.
 import * as THREE from '../lib/three.module.min.js';
 import { sign, mural, glyph, canvas, texture, rnd, pick, INK } from './textures.js';
+import { plane } from './flyover.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), std = o => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
 const NORTH = -31.5, SOUTH = -18.5, EAST = 33;
@@ -12,7 +14,7 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
     decal(sign(name, { w: 900, h: 220, size: 100, bg: '#173f86' }), 1.18, .29, 0, .46, .635, 0, g, { transparent: false }); return g;
   };
   const zone = (g, label, act, i, h = 2.4) => { const m = mesh(new THREE.BoxGeometry(1.6, h, 1.6), new THREE.MeshBasicMaterial({ visible: false }), 0, h / 2, 0, g); m.castShadow = false; touch(m, label, act).userData.i = i; };
-  const head = (t, sub, x, z, side) => decal(sign(t, { w: 1100, h: 280, size: 112, sub, bg: '#2a1709' }), 4.4, 1.12, x, 1.7, z, side, undefined, { transparent: false });
+  const head = (t, sub, x, z, side, w = 4.4, y = 1.7) => decal(sign(t, { w: 1100, h: 280, size: 112, sub, bg: '#2a1709' }), w, w * .2545, x, y, z, side, undefined, { transparent: false });
   const wall = (z, side, x, img, ratio, name, sub, scroll, demo) => {
     poster(img, 4.4, 4.4 / ratio, x, 3.95, z, side, `Read about ${name === 'WikiPulse' ? name : 'the ' + name.toLowerCase()}`, scroll); head(name, sub, x, z + (side === 'n' ? .03 : -.03), side);
     const p = plinth(25, z + (side === 'n' ? 1.5 : -1.5), 'Step inside', side === 'n' ? 0 : Math.PI); zone(p, 'Go in and try it', 'goto', demo); return p;
@@ -31,23 +33,21 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('color', new THREE.BufferAttribute(c, 3));
   globe.add(new THREE.Points(G, new THREE.PointsMaterial({ map: T.glow, size: .11, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
 
-  // A signpost where the two ways split
-  const post = new THREE.Group(); post.position.set(19.4, 0, -25); post.rotation.y = -Math.PI / 2; inside.add(post);
-  mesh(new THREE.CylinderGeometry(.34, .42, .2, 20), M.stone, 0, .1, 0, post); mesh(new THREE.CylinderGeometry(.055, .07, 2.5, 12), M.bronze, 0, 1.3, 0, post); mesh(new THREE.SphereGeometry(.12, 18, 12), M.gold, 0, 2.6, 0, post);
-  const arrow = (t, dir, y, go) => {
-    const w = 1000, h = 230, cv = canvas(w, h), g = cv.getContext('2d'); if (dir > 0) { g.translate(w, 0); g.scale(-1, 1); }
-    g.beginPath(); g.moveTo(8, h / 2); g.lineTo(130, 10); g.lineTo(w - 10, 10); g.lineTo(w - 10, h - 10); g.lineTo(130, h - 10); g.closePath(); g.fillStyle = '#e6c988'; g.fill(); g.strokeStyle = INK.dark; g.lineWidth = 12; g.stroke();
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = INK.dark; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '104px Bevan'; g.fillText(t, w / 2 - dir * 50, h / 2 + 6, w - 230);
-    const o = decal(texture(cv, { repeat: false }), 1.95, .45, dir * .62, y, .08, 0, post, { side: THREE.DoubleSide }); o.rotation.z = -dir * .035; touch(o, `Turn ${dir < 0 ? 'left' : 'right'}`, 'nook').userData.i = go;
-  };
-  arrow('Physics engine', -1, 2.12, 'turnLeft'); arrow('WikiPulse', 1, 1.6, 'turnRight');
+  // Straight on: Flyover, with a spot beside it saved for what comes next
+  const shot = poster('img/flyover.jpg', 3.3, 2.2, EAST, 3.75, -29.55, 'e', 'Read about Flyover', 'flyover').geometry.attributes.uv, crop = { u: [.21, .715], v: [.36, .865] }; // only the sound, not the whole window
+  for (let i = 0; i < shot.count; i++) shot.setXY(i, crop.u[shot.getX(i) > .5 ? 1 : 0], crop.v[shot.getY(i) > .5 ? 1 : 0]);
+  head('Flyover', 'Estimates where a recording was made', EAST - .03, -29.55, 'e', 3.3, 2.0);
+  decal(mural(1500, 1000, (g, w) => {
+    for (let i = 0; i < 5; i++) g.drawImage(glyph(['𓀀', '𓀙', '𓉴', '𓀗', '𓀃'][i], [INK.red, INK.blue, INK.gold, INK.teal, INK.red][i], INK.dark, 512), 95 + i * 262, 310, 262, 380);
+    g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '110px Bevan'; g.fillText('Things I’ve built', w / 2, 210); g.font = '600 64px Zilla'; g.fillText('There’s a working demo in every room.', w / 2, 850, w - 160);
+  }), 3.3, 2.2, EAST - .03, 3.75, -20.45, 'e');
+  const f = plinth(31.6, -22.1, 'Step inside', -Math.PI / 2); zone(f, 'Go in and try it', 'goto', 'flyover'); const bird = plane(M, mesh, f); bird.scale.setScalar(1.7);
+  const d = plinth(31.6, -20, 'Next project', -Math.PI / 2), kit = cat(.5); kit.position.y = .76; d.add(kit); zone(d, 'Next project', 'next');
 
-  // Straight ahead, a spot saved for what comes next
-  decal(mural(2000, 900, (g, w) => {
-    for (let i = 0; i < 7; i++) g.drawImage(glyph(['𓀀', '𓀙', '𓀁', '𓉴', '𓀗', '𓀛', '𓀃'][i], [INK.red, INK.blue, INK.teal, INK.gold, INK.teal, INK.blue, INK.red][i], INK.dark, 512), 90 + i * 262, 250, 262, 360);
-    g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '92px Bevan'; g.fillText('Things I’ve built', w / 2, 180); g.font = '600 56px Zilla'; g.fillText('Turn left or right. There’s a working demo in each room.', w / 2, 740);
-  }), 9, 4.05, EAST - .03, 3.1, -25, 'e');
-  const d = plinth(30.6, -25, 'Next project', -Math.PI / 2), kit = cat(.5); kit.position.y = .76; d.add(kit); zone(d, 'Next project', 'next');
+  // Three ways to go, inlaid in the floor under the light
+  const cv = canvas(1024), g = cv.getContext('2d'), brass = '#c07a1e'; g.translate(512, 580); g.lineWidth = 26; g.strokeStyle = brass; g.beginPath(); g.arc(0, 0, 215, 0, 7); g.stroke(); g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 180, 0, 7); g.stroke(); g.fillStyle = brass;
+  for (const r of [-Math.PI / 2, 0, Math.PI / 2]) { g.save(); g.rotate(r); g.beginPath(); g.moveTo(-42, -250); g.lineTo(-42, -360); g.lineTo(-120, -360); g.lineTo(0, -495); g.lineTo(120, -360); g.lineTo(42, -360); g.lineTo(42, -250); g.closePath(); g.fill(); g.restore(); }
+  const inlay = mesh(new THREE.PlaneGeometry(8.4, 8.4), new THREE.MeshStandardMaterial({ map: texture(cv, { repeat: false }), transparent: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -3 }), 24.96, .004, -25); inlay.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); inlay.castShadow = false;
 
   // An orrery turning overhead
   const orrery = new THREE.Group(); orrery.position.set(24.4, 5.5, -25); inside.add(orrery); mesh(new THREE.SphereGeometry(.26, 28, 20), std({ color: 0xffb53c, emissive: 0xff9a2a, emissiveIntensity: 1.6 }), 0, 0, 0, orrery);
@@ -56,5 +56,5 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
     const g = new THREE.Group(); g.rotation.set((rnd() - .5) * .16, rnd() * 6, (rnd() - .5) * .16); orrery.add(g); mesh(new THREE.TorusGeometry(r, .013, 6, 90), M.gold, 0, 0, 0, g).rotation.x = Math.PI / 2;
     const q = mesh(new THREE.SphereGeometry(s, 22, 16), std({ color: col }), r, 0, 0, g); if (i === 5) mesh(new THREE.TorusGeometry(s * 1.75, .025, 4, 40), M.gold, 0, 0, 0, q).rotation.x = 1.2; return { g, w };
   });
-  return { kit, frame(dt, time) { globe.rotation.y += dt * .35; stone.position.set(Math.cos(time * 1.3) * .62, 1.35 + Math.sin(time * 2.6) * .22, Math.sin(time * 1.3) * .62); for (const q of planets) q.g.rotation.y += dt * q.w * .5; } };
+  return { kit, frame(dt, time) { bird.position.set(Math.cos(time * 1.1) * .5, 1.6 + Math.sin(time * 2.2) * .05, Math.sin(time * 1.1) * .5); bird.rotation.set(.35, -time * 1.1 - Math.PI / 2, 0, 'YXZ'); bird.userData.prop.rotation.x = time * 31; globe.rotation.y += dt * .35; stone.position.set(Math.cos(time * 1.3) * .62, 1.35 + Math.sin(time * 2.6) * .22, Math.sin(time * 1.3) * .62); for (const q of planets) q.g.rotation.y += dt * q.w * .5; } };
 }

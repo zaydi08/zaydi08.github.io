@@ -25,4 +25,9 @@ export const sound = {
   chime() { if (on) [660, 880, 1320].forEach((f, i) => tone(f, 1.2, .14, i * .11)); },
   purr() { if (on) for (let i = 0; i < 26; i++) tone(52, .05, .3, i * .045, 'triangle'); },
   drop(f) { if (on) tone(f, .7, .035); },
+  // A propeller plane going by: `f` is its pitch and `g` its loudness, both spread evenly over `dur` seconds
+  plane(f, g, dur) {
+    if (!on) return; const t = ac.currentTime + .02, l = ac.createGain(), k = ac.createBiquadFilter(); k.type = 'lowpass'; k.frequency.value = 900; l.gain.setValueCurveAtTime(g, t, dur); k.connect(l).connect(master);
+    for (const [m, v] of [[1, .5], [2, .3], [.5, .35]]) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'sawtooth'; a.gain.value = v; o.frequency.setValueCurveAtTime(f.map(x => x * m), t, dur); o.connect(a).connect(k); o.start(t); o.stop(t + dur); }
+  },
 };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Zayd Ibrahim</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Zayd Ibrahim is a CS student at UIUC. Tour the pyramid to find WikiPulse, a physics engine, a basketball hoop and a very serious cat.">
+<meta name="description" content="Zayd Ibrahim is a CS student at UIUC. Tour the pyramid to find WikiPulse, Flyover, a physics engine, a basketball hoop and a very serious cat.">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -81,6 +81,32 @@
     </dl>
     <blockquote>What I cannot create, I do not understand.<cite>Richard Feynman</cite></blockquote>
     <p class="links"><a class="go" href="#physics-engine" data-stop="physics">Try the demo</a> <a class="go" href="https://github.com/zaydi08/physics-engine">Code on GitHub</a></p>
+  </article>
+
+  <article id="flyover">
+    <h2>Flyover</h2>
+    <p class="lead">An open-source Mac app that estimates where a recording was made from the planes in the background.</p>
+    <img src="img/flyover.jpg" width="1400" height="934" alt="Flyover showing the sound of a simulated recording, with ten passing planes boxed and their falling pitch traced in pink" loading="lazy">
+    <p>Flyover finds planes in the sound, measures how their pitch falls, and matches them to public flight records. It compares possible places and start times, and counts silence as evidence too: a plane that should have been heard but wasn’t.</p>
+    <p>Then it checks for luck. It repeats each search with the sounds at shuffled times, and if luck does nearly as well, it says “not enough evidence”. Otherwise a map shows the likely spots and how confident it is.</p>
+    <h3>In simulations</h3>
+    <dl>
+      <div><dt>89%</dt><dd>of recordings with two planes had the true spot ranked first, searching the whole contiguous US with the start time known to within 30 minutes</dd></div>
+      <div><dt>97%</dt><dd>with three planes</dd></div>
+    </dl>
+    <h3>On real recordings</h3>
+    <dl>
+      <div><dt>1 of 19</dt><dd>unseen one-hour recordings got a place, and it was right, 0.21 km off. The other 18 got no answer. Flyover was told the area to within 50 km and the start time to within 5 minutes.</dd></div>
+      <div><dt>0 of 85</dt><dd>searches named a place when given flights from the wrong day</dd></div>
+    </dl>
+    <p>Searching the whole US for those same 19 gave one wrong place and 18 with no answer, so the app marks wide searches as possible, not confirmed.</p>
+    <h3>Speed</h3>
+    <dl>
+      <div><dt>21 s</dt><dd>for a whole-US search in the latest code, down from 154 s on the same cloud machine</dd></div>
+      <div><dt>50–123 MB</dt><dd>of flight data per day, cut from 3–4 GB</dd></div>
+    </dl>
+    <p>The search is Python with NumPy, SciPy and Numba. The app uses pywebview, MapLibre GL and FFmpeg. GitHub Actions tests it on a Mac and publishes new flight data every day.</p>
+    <p class="links"><a class="go" href="#flyover" data-stop="flyover">Try the demo</a> <a class="go" href="https://github.com/zaydi08/flyover">Code on GitHub</a></p>
   </article>
 
   <article id="into">

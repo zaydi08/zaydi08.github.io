@@ -6,6 +6,7 @@ import { startWell } from './well.js';
 import { startStones } from './stones.js';
 import { setShine } from './quotes.js';
 import { startPlay } from './play.js';
+import { startFlyover } from './flyover.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -16,9 +17,10 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STOPS = [
   { id: 'gate', name: 'The gate', node: 'gate', look: [0, 9, 0] },
   { id: 'hall', name: 'Hall of Zayd', text: 'Pet the cat, or write your name in hieroglyphs.', node: 'hall', look: [0, 2.75, -26] },
-  { id: 'projects', name: 'The project hall', text: 'Two things I built, one on each side.', node: 'projects', look: [24, 2.7, -25] },
+  { id: 'projects', name: 'The project hall', text: 'Three things I built. Turn left, turn right or go straight on.', node: 'projects', look: [24, 2.7, -25] },
   { id: 'wikipulse', name: 'WikiPulse', text: 'Each light is a real Wikipedia edit.', inside: 'projects', node: 'well', look: [28, 2.95, -10.4] },
   { id: 'physics', name: 'Physics engine', text: 'Tap the pyramid to throw a stone at it.', inside: 'projects', node: 'stones', look: [28, 2.2, -41.5] },
+  { id: 'flyover', name: 'Flyover', text: 'A cat is under this sand with a recorder. Send a plane over.', inside: 'projects', node: 'flyover', look: [42.6, .95, -25] },
   { id: 'work', name: 'The mine', text: 'Hop in the cart. It stops at every job I’ve had.', node: 'work', look: [-20.6, 1.9, -25] },
   { id: 'treasury', name: 'The treasury', text: 'What I’m into. Pick a wall.', node: 'treasury', look: [-24, 2.7, -43.2] },
   { id: 'burial', name: 'Burial chamber', text: 'Open the sarcophagus to find my links.', node: 'tomb', look: [0, 1.5, -47.6] },
@@ -54,13 +56,14 @@ const VERDICTS = [[1, 'Heavier than a feather. The scales would like an intervie
 const NODE = {
   start: [17, 3.4, 47], path: [1.5, 1.9, 20], gate: [0, 1.75, 5], entry: [0, 1.7, -13], climb1: [9, 9, 17], climb2: [8, 34, -8], climb3: [9, 55, -25], summit: [7.5, 58.6, -35],
   hall: [0, 1.85, -17.4], hw: [-2, 1.7, -23.4], he: [2, 1.7, -23.4], hn: [-2.3, 1.7, -28], doorW: [-7, 1.7, -25], doorE: [7, 1.7, -25], doorN: [0, 1.7, -32.5], portrait: [-1, 2.15, -30.1],
-  projects: [13.9, 2.2, -25], turnLeft: [23.8, 2.3, -21.4], turnRight: [23.8, 2.3, -28.6], fork: [27.6, 1.9, -25], doorP: [28, 1.7, -31.2], stones: [28, 2.3, -34], doorQ: [28, 1.7, -18.8], well: [28, 2.1, -16.4],
+  projects: [13.9, 2.2, -25], turnLeft: [23.8, 2.3, -21.4], turnRight: [23.8, 2.3, -28.6], fork: [27.6, 1.9, -25], doorP: [28, 1.7, -31.2], stones: [28, 2.3, -34], doorQ: [28, 1.7, -18.8], well: [28, 2.1, -16.4], straight: [23.4, 2.3, -25], doorF: [33.2, 1.9, -25], flyover: [35.6, 3.6, -25],
   work: [-13.9, 2.05, -25], bend: [-.3, 1.7, -36.4], side: [-5, 1.7, -37.1], north: [0, 1.7, -38], tomb: [0, 3.1, -41.3], crack: [5, 1.8, -45.4], secret: [10.6, 1.8, -46],
   treasury: [-9.2, 2.3, -38], denMath: [-17.6, 2.35, -37.4], denMusic: [-17.6, 2.6, -41.8], denBooks: [-18.6, 2.75, -45.6],
 };
 const LINKS = `start-path path-gate gate-entry entry-hall path-climb1 climb1-climb2 climb2-climb3 climb3-summit
   hall-hw hall-he hw-doorW he-doorE hw-hn he-doorN hn-doorN doorW-hn doorE-doorN hw-portrait hn-portrait
   doorE-projects projects-turnLeft projects-turnRight turnLeft-turnRight turnLeft-fork turnRight-fork fork-doorP doorP-stones fork-doorQ doorQ-well
+  projects-straight straight-doorF fork-doorF doorF-flyover straight-turnLeft straight-turnRight straight-fork
   doorW-work doorN-bend bend-north bend-side side-treasury north-tomb tomb-crack crack-secret
   treasury-denMath treasury-denMusic treasury-denBooks denMath-denMusic denMusic-denBooks denMath-denBooks`.split(/\s+/).map(l => l.split('-'));
 STOPS[0].node = 'start';
@@ -87,10 +90,10 @@ async function start() {
   const hand = new THREE.PointLight(0xffc27a, 0, 6, 1.6); scene.add(hand);
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.5, 2.1, 8, 32, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float y;varying vec3 n,v;void main(){y=uv.y;vec4 q=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-q.xyz);gl_Position=projectionMatrix*q;}', fragmentShader: 'varying float y;varying vec3 n,v;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(vec3(1.,.78,.48)*f*(.05+.2*y),1.);}' }));
   scene.add(shaft);
-  const BEAMS = { hall: [0, 8, -24.6, 230], projects: [24.4, 7, -25, 150], wikipulse: [28, 7.2, -10.4, 60], physics: [29.4, 8.4, -40.4, 250], work: [-20.6, 6, -25, 150], treasury: [-18, 7, -41.8, 260], burial: [0, 5.6, -46.4, 120], secret: [14.5, 4.9, -46, 60] };
+  const BEAMS = { hall: [0, 8, -24.6, 230], projects: [24.4, 7, -25, 150], wikipulse: [28, 7.2, -10.4, 60], physics: [29.4, 8.4, -40.4, 250], flyover: [42.6, 8.6, -24.6, 85], work: [-20.6, 6, -25, 150], treasury: [-18, 7, -41.8, 260], burial: [0, 5.6, -46.4, 120], secret: [14.5, 4.9, -46, 60] };
   // The cave roof over a stop in the mine. `k` fades the light in.
   function caveLight(n, k = 1) { const a = W.work.looks[n], f = W.work.mine.halts[n]; W.work.mine.seat(f, beam.position); beam.target.position.copy(a).y -= .6; beam.position.lerp(a, n === 4 ? .3 : .42).y += 2.1; beam.angle = .78; beam.intensity = 34 * k; shaft.visible = false; }
-  function setBeam(id) { const b = BEAMS[id]; beam.intensity = b ? b[3] : 0; shaft.visible = !!b && id !== 'secret'; if (b) { beam.position.set(b[0], b[1] - .05, b[2]); beam.target.position.set(b[0] - (id === 'physics' ? 1.6 : 0), 0, b[2] - (id === 'physics' ? 1.4 : .4)); beam.angle = id === 'physics' ? .72 : .45; shaft.position.set(b[0], b[1] / 2, b[2]); shaft.scale.set(id === 'physics' ? 1.7 : 1, b[1] / 8, id === 'physics' ? 1.7 : 1); } }
+  function setBeam(id) { const b = BEAMS[id]; beam.intensity = b ? b[3] : 0; shaft.visible = !!b && id !== 'secret' && id !== 'flyover'; if (b) { beam.position.set(b[0], b[1] - .05, b[2]); beam.target.position.set(b[0] - (id === 'physics' ? 1.6 : 0), 0, b[2] - (id === 'physics' ? 1.4 : .4)); beam.angle = id === 'physics' ? .72 : .45; shaft.position.set(b[0], b[1] / 2, b[2]); shaft.scale.set(id === 'physics' ? 1.7 : 1, b[1] / 8, id === 'physics' ? 1.7 : 1); } }
 
   // Dust in the air
   const N = small ? 160 : 320, dp = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) dp[i] = rnd() * 14;
@@ -162,13 +165,13 @@ async function start() {
     trip = null; here = i; nook = null; spot = STOPS[i].node; pos.copy(at[i]); aim.set(...STOPS[i].look); turn.x = turn.y = turn.vx = turn.vy = 0; swivel = null;
     const s = STOPS[i]; setBeam(s.id); plate();
     if (i) try { history.replaceState(null, '', '#' + s.id); } catch {}
-    signs(); stones?.active(s.id === 'physics'); wellRoom.active(s.id === 'wikipulse'); play?.active(s.id === 'treasury');
+    signs(); stones?.active(s.id === 'physics'); wellRoom.active(s.id === 'wikipulse'); flyRoom.active(s.id === 'flyover'); play?.active(s.id === 'treasury');
   }
   // ---------- Signs on the ways out ----------
   const EXITS = {
     hall: [['work', 'Work', -7.8, 2.6, -25], ['projects', 'Projects', 7.8, 2.6, -25], ['treasury', 'Treasury', -2.7, 1, -33], ['burial', 'Burial chamber', 2.7, 1, -33]],
-    projects: [['physics', 'Physics engine', 28, 2.2, -31.5], ['wikipulse', 'WikiPulse', 28, 2.2, -18.5], ['hall', 'Back to the hall', 11, 2, -25]],
-    wikipulse: [['physics', 'Physics engine', 29.2, 2, -20], ['projects', 'Project hall', 26.8, 2, -20]], physics: [['wikipulse', 'WikiPulse', 26.8, 2, -30], ['projects', 'Project hall', 29.2, 2, -30]],
+    projects: [['physics', 'Physics engine', 28, 2.2, -31.5], ['flyover', 'Flyover', 33, 2.1, -25], ['wikipulse', 'WikiPulse', 28, 2.2, -18.5], ['hall', 'Back to the hall', 11, 2, -25]],
+    wikipulse: [['physics', 'Physics engine', 29.2, 2, -20], ['projects', 'Project hall', 26.8, 2, -20]], physics: [['wikipulse', 'WikiPulse', 26.8, 2, -30], ['projects', 'Project hall', 29.2, 2, -30]], flyover: [['projects', 'Project hall', 33, 2, -28]],
     work: [['hall', 'Back to the hall', -11, 2, -25]], treasury: [['hall', 'Back to the hall', -6, 2.6, -36]],
     burial: [['treasury', 'Treasury', -1, 2.3, -39.5], ['hall', 'Back to the hall', 1, 2.9, -38], ['summit', 'Climb to the summit', 0, 2.6, -36]],
     summit: [['hall', 'Back inside', 6, 53, -20]], secret: [['burial', 'Burial chamber', 8, 2, -46]],
@@ -203,6 +206,7 @@ async function start() {
     portrait: { room: 'hall', button: 'Portrait', text: 'The pharaoh himself. Photographed, not painted.', look: [-8, 3.25, -30.1] },
     turnLeft: { room: 'projects', button: 'Turn left', name: 'Physics engine', text: '3D rigid bodies, from scratch in C++23.', look: [24.6, 2.75, -31.5], tall: [22.3, 2.75, -31.5], demo: 'physics', scroll: 'physics-engine' },
     turnRight: { room: 'projects', button: 'Turn right', name: 'WikiPulse', text: 'Spots breaking news from Wikipedia edits.', look: [24.6, 2.75, -18.5], tall: [22.3, 2.75, -18.5], demo: 'wikipulse', scroll: 'wiki-pulse' },
+    straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Estimates where a recording was made, from the planes in it.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', scroll: 'flyover' },
     denMath: { room: 'treasury', button: 'Math', text: 'Tap a trophy, or take a shot.', look: [-17.6, 2.95, -49], tall: [-17, 2.95, -49], back: [-17, 2.35, -35.3] },
     denMusic: { room: 'treasury', button: 'Music', text: 'Four albums I love. Tap one.', look: [-28, 2.75, -41.8], back: [-12, 2.6, -41.8] },
     denBooks: { room: 'treasury', button: 'Books', text: 'Tap a book.', look: [-18.6, 3.1, -34.6], tall: [-18.7, 3.1, -34.6], back: [-17, 2.75, -47] },
@@ -227,6 +231,7 @@ async function start() {
     if (nook === 'portrait') b('Step back', () => go(here));
     if (s.id === 'wikipulse') { b('Read about it', () => act('wiki-pulse')); b('Replay a breaking story', () => wellRoom.burst()); }
     if (s.id === 'physics') { b('Read about it', () => act('physics-engine')); if (stones) { b('Blast', () => stones.blast()); b(stones.floating() ? 'Gravity on' : 'Gravity off', e => { e.textContent = stones.gravity() ? 'Gravity on' : 'Gravity off'; }); b('Rebuild', () => stones.rebuild()); } }
+    if (s.id === 'flyover') { $('plate').children[1].textContent = flyRoom.text; if (flyRoom.found) b('Hide again', () => flyRoom.hide(), 'lead'); else if (flyRoom.left) { b(flyRoom.left === 5 ? 'Send a plane' : 'Send another plane', () => flyRoom.send(), 'lead'); T.lastChild.disabled = flyRoom.busy; } b('Read about it', () => act('flyover')); }
     if (s.id === 'work' && !car) { b('Hop in', () => rideTo(1), 'lead small'); b('Weigh a resume', () => act('weigh')); }
     if (car && N.scroll) b('Read about it', () => act(N.scroll));
     if (car === 4) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
@@ -245,9 +250,9 @@ async function start() {
   const PLAIN = { hall: 'About me', projects: 'What I’ve built', work: 'Where I’ve worked', treasury: 'Math, music, books', burial: 'Contact' };
   const LINE = `<path d="M${mine.path.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#7b4d28" stroke-width="1.3" stroke-dasharray="1.6 1.1"/>${mine.stops.slice(1).map(p => `<circle cx="${p[0]}" cy="${p[2]}" r="1.9" fill="#1f4f95"/>`).join('')}`;
   function drawMap() {
-    const r = Object.entries(ROOMS).filter(([k]) => open || !['crack', 'secret'].includes(k)).map(([k, { x, z }]) => `<rect x="${x[0]}" y="${z[0]}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', tomb: '#173f86', treasury: '#8a3f7a', secret: '#4f7f3a', work: '#1f4f95', projects: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
+    const r = Object.entries(ROOMS).filter(([k]) => open || !['crack', 'secret'].includes(k)).map(([k, { x, z }]) => `<rect x="${x[0]}" y="${z[0]}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', sky: '#b8447f', tomb: '#173f86', treasury: '#8a3f7a', secret: '#4f7f3a', work: '#1f4f95', projects: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
     const p = here && STOPS[here].id !== 'summit' ? pos : { x: 0, z: STOPS[here].id === 'summit' ? -42 : 1 };
-    $('map').innerHTML = `<svg viewBox="-69 -58 107 64" role="img" aria-label="Floor plan of the pyramid">${r}${LINE}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
+    $('map').innerHTML = `<svg viewBox="-69 -58 119 64" role="img" aria-label="Floor plan of the pyramid">${r}${LINE}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
   }
   $('map').onclick = e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
   $('mapbtn').onclick = () => { const h = ($('map').hidden = !$('map').hidden); $('mapbtn').setAttribute('aria-expanded', !h); };
@@ -269,6 +274,7 @@ async function start() {
     if (a === 'house') return say('Ravenclaw, obviously.');
     if (a === 'snitch') { sound.chime(); play?.dodge(); return say('Caught it. 150 points to Ravenclaw.'); }
     if (a === 'goto') return go(byId(i));
+    if (a === 'dig') return STOPS[here].id === 'flyover' ? flyRoom.dig(ray.ray) : go(byId('flyover')); // seen through the doorway, it leads in
     if (a === 'nook') return visit(i);
     if (a === 'next') return say('Reserved for the next project. The cat is holding the spot.');
     if (a === 'ride') return rideTo(i);
@@ -317,6 +323,7 @@ async function start() {
 
   // ---------- Rooms with something running ----------
   const wellRoom = startWell({ scene, W, small, say, sound });
+  const flyRoom = startFlyover({ W, say, sound, calm, update: () => { if (STOPS[here].id === 'flyover' && !trip) plate(); } });
   let stones = null;
   startStones({ scene, W, say, sound, plate: t => { if (STOPS[here].id === 'physics' && !trip) $('plate').children[1].textContent = t; } }).then(s => { stones = s; s.active(STOPS[here].id === 'physics' && !trip); if (STOPS[here].id === 'physics') plate(); }).catch(e => { console.warn('Physics unavailable', e); STOPS[byId('physics')].text = 'My physics engine. This browser blocked the live demo, but the scroll has the details.'; if (STOPS[here].id === 'physics') plate(); });
 
@@ -350,8 +357,8 @@ async function start() {
   };
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', () => { down = null; }); view.addEventListener('pointerleave', () => { seen = false; });
   // Tapping into a corridor walks you there
-  const REGION = { well: 'wikipulse', wikiway: 'wikipulse', stones: 'physics', physway: 'physics', projects: 'projects', east: 'projects', work: 'work', west: 'work', hall: 'hall', entry: 'hall', tomb: 'burial', north: 'burial', treasury: 'treasury', side: 'treasury', secret: 'secret' };
-  const PAIR = { wikiway: 'projects', physway: 'projects', east: 'hall', west: 'hall', north: 'hall', side: 'burial' };
+  const REGION = { well: 'wikipulse', wikiway: 'wikipulse', stones: 'physics', physway: 'physics', sky: 'flyover', flyway: 'flyover', projects: 'projects', east: 'projects', work: 'work', west: 'work', hall: 'hall', entry: 'hall', tomb: 'burial', north: 'burial', treasury: 'treasury', side: 'treasury', secret: 'secret' };
+  const PAIR = { flyway: 'projects', wikiway: 'projects', physway: 'projects', east: 'hall', west: 'hall', north: 'hall', side: 'burial' };
   function door(p) {
     if (car) return false; if (STOPS[here].id === 'work' && p.x < -25.7) { rideTo(1); return true; }
     const id = STOPS[here].id, k = Object.keys(REGION).find(k => { const r = ROOMS[k]; return p.x > r.x[0] - .05 && p.x < r.x[1] + .05 && p.z > r.z[0] - .05 && p.z < r.z[1] + .05; }); if (!k || id === 'summit') return false;
@@ -400,7 +407,7 @@ async function start() {
     const z = camera.position.z, out = z > -14 && (z > 1 || !trip || STOPS[trip.to].id === 'gate' || z > -6);
     const facing = -camera.matrixWorld.elements[10];
     const high = camera.position.y > 7.9 && z < 20 && (spot === 'summit' || camera.position.y > 9);
-    W.outside.visible = high || z > 3 || (z > -20 && facing > 0 && Math.abs(camera.position.x) < 4); const deep = Math.min(1, Math.max(0, (-1 - camera.position.y) / 3)); W.inside.visible = !high && camera.position.y > -3.4; mine.group.visible = !high && z < -5 && camera.position.x < 5 && (z > -34 || !!car || !!trip?.mine); scene.fog = high || z > 2.5 ? fogOut : fogIn; scene.background = null; const out2 = high || z > 2.5; renderer.setClearColor(out2 ? 0x12303a : 0x0d0603);
+    W.outside.visible = high || z > 3 || (z > -20 && facing > 0 && Math.abs(camera.position.x) < 4); const deep = Math.min(1, Math.max(0, (-1 - camera.position.y) / 3)); W.inside.visible = !high && camera.position.y > -3.4; W.far.visible = !high && z < -14 && camera.position.x > .5; mine.group.visible = !high && z < -5 && camera.position.x < 5 && (z > -34 || !!car || !!trip?.mine); scene.fog = high || z > 2.5 ? fogOut : fogIn; scene.background = null; const out2 = high || z > 2.5; renderer.setClearColor(out2 ? 0x12303a : 0x0d0603);
     hemi.intensity = out2 ? 1.2 : .95; hemi.color.set(out2 ? 0xa8bcd0 : 0xc3cfe6); hemi.groundColor.set(out2 ? 0x6a4526 : 0x8a7360);
     hemi.intensity -= .5 * deep;
     if (!trip?.cut && fade) fade = Math.max(0, fade - dt * 2.2); if (fade !== faded) $('cut').style.opacity = faded = fade;
@@ -442,7 +449,7 @@ async function start() {
         mat.position.set(o.x + dx * t, o.y + dy * t, o.z + dz * t); mat.rotation.set(t + .03 === ty ? Math.PI / 2 * (dy > 0 ? 1 : -1) : 0, t + .03 === tx ? (dx > 0 ? -1 : 1) * Math.PI / 2 : dz > 0 ? Math.PI : 0, 0); mat.updateMatrix(); W.spots.setMatrixAt(i, mat.matrix); }
       W.spots.instanceMatrix.needsUpdate = true;
     }
-    if (!high && z < -5) { if (camera.position.x > 7 && z > -34) W.projects.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time); } W.summit.frame(dt); if (doors.length) placeExits();
+    if (!high && z < -5) { if (camera.position.x > 7 && z > -34) W.projects.frame(dt, time); if (camera.position.x > 20 && W.far.visible) flyRoom.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time); } W.summit.frame(dt); if (doors.length) placeExits();
     wellRoom.frame(dt, camera, time); stones?.frame(dt, camera); play?.frame(dt, camera, time);
     renderer.render(scene, camera);
   }
@@ -464,7 +471,7 @@ async function start() {
     last = now; frame(dt);
   }
   requestAnimationFrame(loop);
-  Object.assign(window, { tomb: { go, visit, frame, act, take, turn, renderer, W, wellRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
+  Object.assign(window, { tomb: { go, visit, frame, act, take, turn, renderer, W, wellRoom, flyRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
 }
 
 start().catch(e => { console.warn('3D view unavailable', e); plain(); });
