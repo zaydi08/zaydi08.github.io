@@ -421,7 +421,9 @@ async function start() {
     shaft.uniforms.px.value = W.flames.embers.material.uniforms.px.value = h * ratio;
   }
   addEventListener('resize', size); setTier(tier); size();
-  const fogIn = new THREE.FogExp2(0x1c0f07, .021), fogOut = new THREE.Fog(0xc98a58, 70, 420), look = V(), at2 = V();
+  // One kind of fog in both places, so walking in never needs new shaders: thick air inside, and below zero a haze that starts far out over the dunes
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = 1.0 -', 'float fogFactor = fogDensity < 0. ? smoothstep( 70., 420., vFogDepth ) : 1.0 -');
+  const fog = scene.fog = new THREE.FogExp2(0xc98a58, -1), look = V(), at2 = V();
   let faded = 0; const caveLight2 = (n, k) => n ? caveLight(n, k) : (setBeam('work'), beam.intensity *= k);
   const ease = x => Math.min(1, x * x * x * (x * (x * 6 - 15) + 10)); // starts and stops with no jolt
   const stroll = (x, a) => { a = Math.min(.4, a); const f = x => x < a ? x * x / (2 * a) : x > 1 - a ? 1 - a - (1 - x) ** 2 / (2 * a) : x - a / 2; return Math.min(1, f(x) / (1 - a)); }; // an even walk, for narrow places
@@ -480,7 +482,7 @@ async function start() {
     // Each room has its own air, and the camera takes a moment to get used to it
     const next = car || trip?.mine ? (c.y < -1.2 || c.x < -26 ? 'mine' : 'work') : breath(c, high); if (next !== air || first) air = next; mix.toward(air, first || calm ? 1 : damp(out2 ? 2.4 : 2.9, dt)); first = false;
     const glum = air === 'hall' || air === 'entry' ? .22 + .78 * hallLit : 1;
-    fogIn.color.copy(mood.fog); fogIn.density = mood.thick; fogOut.color.copy(mood.fog); scene.fog = out2 ? fogOut : fogIn; scene.background = null; renderer.setClearColor(mood.fog);
+    fog.color.copy(mood.fog); fog.density = out2 ? -1 : mood.thick; scene.background = null; renderer.setClearColor(mood.fog);
     hemi.color.copy(mood.sky); hemi.groundColor.copy(mood.ground); hemi.intensity = mood.fill * glum; scene.environment = high ? airTop : out2 ? airGate : airIn; scene.environmentIntensity = mood.env * glum; renderer.toneMappingExposure = 1.15 * (1 - reveal * .3) * (tier === 'low' ? mood.bright : 1);
     if (!trip?.cut && fade) fade = Math.max(0, fade - dt * 2.2); if (fade !== faded) $('cut').style.opacity = faded = fade;
     if (trip && !trip.mine && !trip.cut) { beam.intensity *= 1 - damp(3, dt); shaft.beam.k.value *= 1 - damp(3, dt); const id = trip.to === PASS ? '' : STOPS[trip.to].id; if (trip.t > .6 && BEAMS[id]) setBeam(id, (trip.t - .6) / .4 * (id === 'hall' ? hallLit : 1)); }
@@ -527,24 +529,37 @@ async function start() {
   const jump = STOPS.findIndex(s => s.id === location.hash.slice(1));
   if (jump > 0) { $('gate').classList.add('gone'); $('bar').hidden = $('top').hidden = false; douse(); finish(jump); }
 
-  // Get the rooms behind the first view ready in the background, with and without the sun, so nothing stutters on the way in
+  // Get the rooms behind the first view ready in the background, with and without the sun, so nothing stutters on the way in.
+  // First every shader, all at once. Then a few things a frame are drawn where nobody can see them, which is what makes the
+  // graphics card load their pictures. A phone only does this for the way in, because it has less memory to fill early.
+  const early = [W.outside, W.cell.entry, W.cell.hall, W.cell.north, W.cell.side, W.cell.east, W.cell.west], sunlit = [...early, W.cell.tomb, W.maze.group], unseen = [], WARM = 7;
+  const eye = new THREE.PerspectiveCamera(1, 1, .1, 1); eye.layers.set(WARM); eye.position.set(0, -900, 0); eye.updateMatrixWorld();
   const ready = () => {
-    const v = W.outside.visible, some = l => ({ traverse: f => l.forEach(o => o.traverse(f)), traverseVisible() {} }); // the sun only ever reaches the desert, the way in and the hall, so nothing else is made ready for it
-    for (const [sun, list] of [[true, [W.outside, W.cell.entry, W.cell.hall]], [false, scene.children.filter(o => o !== W.outside)]]) { W.outside.visible = sun; scene.fog = sun ? fogOut : fogIn; renderer.setRenderTarget(tier === 'low' ? null : post.target); renderer.compile(some(list), camera, scene); }
-    renderer.setRenderTarget(null); W.outside.visible = v;
+    const v = W.outside.visible, some = l => ({ traverse: f => l.forEach(o => o.traverse(f)), traverseVisible() {} }), rooms = scene.children.filter(o => o !== W.outside); // the sun only ever reaches what can be seen from outside
+    for (const [sun, list] of [[true, sunlit], [false, rooms]]) { W.outside.visible = sun; renderer.setRenderTarget(tier === 'low' ? null : post.target); renderer.compile(some(list), camera, scene); }
+    renderer.setRenderTarget(null); W.outside.visible = v; scene.traverse(o => { if (o.isLight) o.layers.enable(WARM); });
+    for (const [sun, list] of [[true, sunlit.slice(0, 3)], [false, small ? early.slice(1) : rooms]]) { const met = new Set(); for (const top of list) top.traverse(o => { if ((o.isMesh || o.isPoints) && o.visible && ![o.material].flat().every(m => met.has(m) || m.visible === false)) { [o.material].flat().forEach(m => met.add(m)); unseen.push([o, sun]); } }); }
   };
+  function warmUp() {
+    const [, sun] = unseen[0], back = []; let k = 0;
+    while (unseen.length && unseen[0][1] === sun && k++ < 3) { const [o] = unseen.shift(); back.push([o, 'frustumCulled', o.frustumCulled]); o.frustumCulled = false; o.layers.enable(WARM); for (let q = o; q && q !== scene; q = q.parent) if (!q.visible) { back.push([q, 'visible', false]); q.visible = true; } back.push([o.layers, 'mask', 1]); }
+    back.push([W.outside, 'visible', W.outside.visible], [renderer.shadowMap, 'autoUpdate', true]); W.outside.visible = sun; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(tier === 'low' ? null : post.target); renderer.render(scene, eye); renderer.setRenderTarget(null);
+    for (const [o, key, was] of back.reverse()) o[key] = was;
+  }
   let last = 0, slow = 0, n = 0, running = true, warm = 0;
   function loop(now) {
     if (!running) return; requestAnimationFrame(loop);
     if (document.hidden) { last = now; return; }
     const dt = Math.min(.05, (now - last) / 1000); 
     // If a device struggles, first drop the costly extras, then draw fewer pixels, and only then the glow. One long hitch does not count for much.
+    if (now - last > 400 && !document.hasFocus()) last = n = slow = 0; // a window behind others is only drawn now and then
     if (!fixed && last && ++n > 30) { const ms = Math.min(50, now - last); slow = slow ? slow * .95 + ms * .05 : ms; if (n > 90 && slow > (tier === 'high' || !small ? 21 : 27)) { if (tier === 'high') setTier('medium'); else if (ratio > (tier === 'low' ? .75 : 1)) ratio = Math.max(tier === 'low' ? .75 : 1, ratio * .82); else if (tier === 'medium') setTier('low'); n = 0; slow = 0; size(); } }
-    last = now; frame(dt); if (++warm === 3) { ready(); last = 0; n = 0; }
+    last = now; if (unseen.length) { warmUp(); n = 0; } frame(dt); if (++warm === 3) { ready(); last = 0; n = 0; }
   }
   document.addEventListener('visibilitychange', () => { last = n = slow = 0; }); // time away is not a slow frame
   requestAnimationFrame(loop);
-  Object.assign(window, { tomb: { go, visit, frame, act, turn, walk, enter, stand, setTier, get tier() { return tier; }, get ratio() { return ratio; }, get stats() { return stats; }, get cross() { return cross; }, get facing() { return facing; }, get air() { return air; }, renderer, W, wellRoom, flyRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
+  Object.assign(window, { tomb: { go, visit, frame, act, turn, walk, enter, stand, setTier, get tier() { return tier; }, get ratio() { return ratio; }, get stats() { return stats; }, get unseen() { return unseen.length; }, get cross() { return cross; }, get facing() { return facing; }, get air() { return air; }, renderer, W, wellRoom, flyRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
 }
 
 start().catch(e => { console.warn('3D view unavailable', e); plain(); });
