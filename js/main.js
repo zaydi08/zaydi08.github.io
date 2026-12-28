@@ -29,9 +29,9 @@ const STOPS = [
   { id: 'flyover', name: 'Flyover', text: 'A cat is under this sand with a recorder. Send a plane over.', inside: 'projects', node: 'flyover', look: place('sky', [42.6, .95, -25]) },
   { id: 'work', name: 'The mine', text: 'Hop in the cart. It stops at every job I’ve had.', node: 'work', look: [-20.6, 1.9, -25] },
   { id: 'treasury', name: 'The treasury', text: 'What I’m into, in six rooms. The west door goes up and the north door goes down.', node: 'treasury', look: [-15.6, 2, -45.7] },
-  { id: 'music', name: 'Music', text: 'Four albums I love. Tap one.', inside: 'treasury', node: 'music' },
+  { id: 'music', name: 'Music', text: 'Eight albums I love. Tap one to pull it out.', inside: 'treasury', node: 'music' },
   { id: 'math', name: 'Math', text: 'Tap a trophy.', inside: 'treasury', node: 'math' },
-  { id: 'library', name: 'Books', text: 'Tap a book.', inside: 'treasury', node: 'library' },
+  { id: 'library', name: 'Books', text: 'Tap a book that sticks out.', inside: 'treasury', node: 'library' },
   { id: 'quotes', name: 'Quotes', text: 'Words I like, cut deep enough to last.', inside: 'treasury', node: 'quotes' },
   { id: 'facts', name: 'Fun facts', text: 'Tap one. They are all true.', inside: 'treasury', node: 'facts' },
   { id: 'court', name: 'The court', text: 'Tap the hoop or the goal. The cat is in goal.', inside: 'treasury', node: 'court' },
@@ -345,6 +345,7 @@ async function start() {
     if (a === 'hoop' || a === 'goal') return play?.shoot(a, ray.ray);
     if (a === 'house') return say('Ravenclaw, obviously.');
     if (a === 'snitch') { sound.chime(); play?.dodge(); return say('Caught it. 150 points to Ravenclaw.'); }
+    if (a === 'pull') { const it = W.den.pull(i); sound.stone(.25); return it ? say(`${it.title} by ${it.by}`) : hush(); }
     if (a === 'goto') return go(byId(i));
     if (a === 'dig') return STOPS[here].id === 'flyover' ? flyRoom.dig(ray.ray) : go(byId('flyover')); // seen through the doorway, it leads in
     if (a === 'find') return STOPS[here].id !== 'flyover' ? go(byId('flyover')) : nook === 'flyFind' ? act('oyster-bay') : visit('flyFind');
