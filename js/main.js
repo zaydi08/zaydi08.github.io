@@ -256,7 +256,7 @@ async function start() {
   function placeExits() {
     const w = innerWidth, h = innerHeight, bar = $('bar').offsetTop || h, used = [];
     for (const d of doors) {
-      d.w ??= d.e.offsetWidth; const q = tmp.copy(d.p).project(camera), back = q.z > 1, local = d.p.clone().applyMatrix4(camera.matrixWorldInverse);
+      d.w ??= d.e.offsetWidth; const q = tmp.copy(d.p).project(camera), back = q.z > 1 || (d.p.x - camera.position.x) * gazeV.x + (d.p.z - camera.position.z) * gazeV.z < 0, local = d.p.clone().applyMatrix4(camera.matrixWorldInverse);
       let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h, edge = '';
       if (back || x < d.w / 2 + 12 || x > w - d.w / 2 - 12) { const right = d.right = Math.abs(local.x) > .12 * Math.abs(local.z) ? local.x > 0 : d.right ?? used.filter(u => u.x < w / 2).length > used.length / 2; /* straight behind: the emptier side, and it stays there */ edge = right ? 'r' : 'l'; x = right ? w - d.w / 2 - 12 : d.w / 2 + 12; if (back || nook || camera.aspect < 1 && STOPS[here].id === 'burial') y = bar - 34; } // on a phone, clear of the coffin and its coins
       const text = edge === 'l' ? '← ' + d.e.dataset.t : edge === 'r' ? d.e.dataset.t + ' →' : d.e.dataset.t; if (d.e.textContent !== text) { d.e.textContent = text; d.w = d.e.offsetWidth; }
@@ -458,6 +458,13 @@ async function start() {
     if (high) return 'summit'; if (c.z > 1.6) return 'gate'; const r = spaces.find(([, x0, x1, y0, y1, z0, z1]) => c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1 && c.z >= z0 && c.z <= z1); if (r) return r[0];
     const at = W.maze.where(c); return at && (CROSS[at].y > 2 || at === 'e0') ? 'heights' : 'passages'; // the air is clearer the further up it gets
   }
+  // From the tunnels, the room behind the nearest open door is lit, so there is something to walk toward
+  let peek = null, peekK = 0;
+  function glimpse(dt) {
+    let best = null, near = 60; for (const d of W.maze.open) { const c = CROSS[d.cross], q = (c.x - pos.x) ** 2 + (c.z - pos.z) ** 2 + (c.y + 1.7 - pos.y) ** 2 - (d === peek ? 9 : 0); if (q < near && BEAMS[d.stop]) { near = q; best = d; } }
+    if (best !== peek) { peekK *= 1 - damp(9, dt); if (peekK < .03) { peek = best; peekK = 0; } } else if (peek) peekK += (1 - peekK) * damp(4, dt);
+    if (peek) { setBeam(peek.stop, peekK); shaft.cone.visible = false; } return peek;
+  }
   // Stones that slide out of the way: a shudder, a slow grind, a dead stop
   function shove(S, dt) {
     if (S.t < 0 || S.open === 1) return; S.t += dt; const u = Math.min(1, Math.max(0, (S.t - .35) / 1.7)), k = u ** 1.7, sh = u < 1 ? .012 : 0, far = S.up ? 3.02 : S.w; S.s.position.set((S.up ? 0 : k * far) + (Math.random() - .5) * sh, (S.up ? k * far : 0) + Math.random() * sh * .5, (Math.random() - .5) * sh); quake = Math.max(quake, u < 1 ? .35 : 0);
@@ -511,7 +518,7 @@ async function start() {
     fog.color.copy(mood.fog); fog.density = out2 ? -1 : mood.thick; scene.background = null; renderer.setClearColor(mood.fog);
     hemi.color.copy(mood.sky); hemi.groundColor.copy(mood.ground); hemi.intensity = mood.fill * glum; scene.environment = high ? airTop : out2 ? airGate : airIn; scene.environmentIntensity = mood.env * glum; renderer.toneMappingExposure = 1.15 * (1 - reveal * .3) * (tier === 'low' ? mood.bright : 1);
     if (!trip?.cut && fade) fade = Math.max(0, fade - dt * 2.2); if (fade !== faded) $('cut').style.opacity = faded = fade;
-    if (trip && !trip.mine && !trip.cut) { beam.intensity *= 1 - damp(3, dt); shaft.beam.k.value *= 1 - damp(3, dt); const id = CROSS[trip.end] ? '' : STOPS[trip.to].id; if (trip.t > .6 && BEAMS[id]) setBeam(id, (trip.t - .6) / .4 * (id === 'hall' ? hallLit : 1)); }
+    if (trip && !trip.mine && !trip.cut) { beam.intensity *= 1 - damp(3, dt); shaft.beam.k.value *= 1 - damp(3, dt); const id = CROSS[trip.end] ? '' : STOPS[trip.to].id; if (trip.t > .6 && BEAMS[id]) setBeam(id, Math.max(peek?.stop === id ? peekK : 0, (trip.t - .6) / .4) * (id === 'hall' ? hallLit : 1)); }
     else if (!trip && here && STOPS[here].id === 'hall') setBeam('hall', hallLit);
 
     // A handful of real lights, always at the nearest flames
@@ -539,7 +546,7 @@ async function start() {
     shaft.dust.visible = z < 1 && !high && !calm; shaft.dust.material.uniforms.eye.value.copy(c); shaft.dust.material.uniforms.amb.value.copy(mood.lamp).multiplyScalar(.5);
     for (const b of W.cats) { b.getWorldPosition(at2); if (at2.distanceToSquared(c) < 900 && !calm) { let o = b; while (o && o.visible) o = o.parent; if (!o) moveCat(b, dt, time, c); } } // cats nobody can see hold still
     P.frame(dt); W.coffin.frame(dt, time, calm, P, camera); W.links.frame(dt, time, W.coffin.lift, camera, over, calm); setShine(calm ? -1 : time * .16 % 1.9 - .4);
-    if (W.outside.visible) { D.frame(dt, time, c, calm); W.more.frame(dt, time, c, calm); } M.rooms.visible = true; if (M.group.visible) { M.frame(dt, calm ? 0 : time, c, air === 'passages' || air === 'heights' ? beam : null, gazeV); if (!calm && cross && Math.random() < dt * .12) sound.drip(); } sound.wind?.(out2 ? .6 : 0);
+    if (W.outside.visible) { D.frame(dt, time, c, calm); W.more.frame(dt, time, c, calm); } M.rooms.visible = true; if (M.group.visible) { const low = air === 'passages' || air === 'heights'; M.frame(dt, calm ? 0 : time, c, low && !glimpse(dt) ? beam : null, gazeV); if (!low && !trip) peek = null; if (!calm && cross && Math.random() < dt * .12) sound.drip(); } sound.wind?.(out2 ? .6 : 0);
     if (!high && z < -5) { if (W.cell.projects.visible) W.projects.frame(dt, time); if (!inMine && c.x < 1 && z < -33) W.den.frame(dt, time); if (W.cell.sky.visible) flyRoom.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time, calm); } if (doors.length) placeExits();
     wellRoom.frame(dt, camera, time); stones?.frame(dt, camera); play?.frame(dt, camera, time);
     H.frame(dt, time);
