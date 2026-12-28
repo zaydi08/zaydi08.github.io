@@ -3,7 +3,7 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-28 05:00 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2026-12-28 05:10 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline -15 origin/main`, look for newer branches, and trust git over this file.
 
 ## What Zayd wants
@@ -24,9 +24,9 @@ branches, so start new work from `main` on a new branch.
 
 **Next steps, in order:**
 
-1. Check the live site: direct links, every room, and that the first walk in no longer freezes.
-2. Measure frame rate on a computer with a graphics card and on a phone.
-3. Optional: give `js/den.js`, the new rooms and the tunnels a last pass on their looks.
+1. Measure frame rate on a phone. On a Mac with a graphics card the live site was checked on 2026-12-28: every direct link
+   loads, frames take under 10 ms at high quality, and the first walk in has no long freeze.
+2. Optional: give `js/den.js`, the new rooms and the tunnels a last pass on their looks.
 
 ### Architecture
 
@@ -90,6 +90,9 @@ There is no build step. Serve the folder with `npx http-server` and open the add
 - On a machine without a graphics card, only script time, draw calls and console errors can be measured. Judge frame rate and
   looks on a real one.
 - A push to `main` goes live in about a minute. `main` must always work.
+- GitHub Pages lets browsers keep files for 10 minutes, so right after a push one can hold an old `main.js` next to a new
+  `route.js`, and then nothing starts. A small script at the end of `index.html` fetches everything again once, and shows the
+  plain page if that doesn't help. When you check a fresh deploy, wait until it has finished before you open the site.
 - Zayd also edits the repo directly on GitHub, so fetch first and keep those edits.
 
 ## Limits
