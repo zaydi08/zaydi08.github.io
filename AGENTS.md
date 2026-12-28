@@ -3,13 +3,13 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-28 01:30 UTC.** Branches may have moved since. Before you start, run
-`git fetch origin && git log --oneline origin/main..origin/<branch>` for both branches below, and trust git over this file.
+**Last updated: 2026-12-28 05:00 UTC.** Branches may have moved since. Before you start, run
+`git fetch origin && git log --oneline -15 origin/main`, look for newer branches, and trust git over this file.
 
 ## What Zayd wants
 
 A quirky pyramid that visitors explore to learn about Zayd: a guided 3D tour, live at https://zaydi08.github.io.
-Both jobs are finished on their branches and waiting for Zayd to say whether they go live:
+Both jobs below were merged to `main` on 2026-12-28 with Zayd's approval:
 
 1. **Architecture.** In Zayd's words: "projects room should lead to tunnels that go up and down to find projects, and the
    treasury in the same way should contain fun facts, my interests etc, a room to shoot hoop quotes i like etc".
@@ -19,27 +19,18 @@ Both jobs are finished on their branches and waiting for Zayd to say whether the
 
 ## Where each job stands
 
-| | Architecture | Graphics |
-|---|---|---|
-| Branch | `claude/project-thread-i0vtuk` | `claude/project-thread-38c6n8` |
-| Last commit seen | `4c969c6`, finished, open as [PR 6](https://github.com/zaydi08/zaydi08.github.io/pull/6) | `4c969c6`, finished, open as [PR 5](https://github.com/zaydi08/zaydi08.github.io/pull/5) |
-| Tested | Yes, by its author with software rendering | Yes, by its author with software rendering |
+Everything is in `main` as of merge commit `9c34b9c` (PR 6, which also contained PR 5). No unmerged work is left on the old
+branches, so start new work from `main` on a new branch.
 
-`main` is at `c4552c3`, which is the live site. **PR 5 and PR 6 are now the same commit**, with the tunnels and the graphics
-in both, so merging either one puts everything live and the other needs no merge of its own. Neither is approved yet: Zayd has been asked, and an earlier OK covered only the first cinematic update.
+**Next steps, in order:**
 
-**Next steps for the whole site, in order:**
-
-1. Get Zayd's yes, then merge PR 6.
-2. Check the live site: direct links, every room, and that the first walk in no longer freezes.
-3. Measure frame rate on a computer with a graphics card and on a phone. Nobody has done that yet.
-4. Optional: give `js/den.js`, the new rooms and the tunnels a last pass on their looks. Graphics offered this.
+1. Check the live site: direct links, every room, and that the first walk in no longer freezes.
+2. Measure frame rate on a computer with a graphics card and on a phone.
+3. Optional: give `js/den.js`, the new rooms and the tunnels a last pass on their looks.
 
 ### Architecture
 
-Done and live: the cinematic look, the first (flat) winding passages, and the fix for the freeze on the first walk in.
-
-Done on the branch, not live until PR 5 or PR 6 is merged:
+Done:
 
 - `js/route.js`: the new plan. `ROOMS` lists every room and how far it moves (`at`: Flyover 6.4 m up, physics 6.4 m down,
   WikiPulse 9.6 m down, the court 9.6 m down). It also holds the camera points, the tunnels with their stairs and slopes, `DOORS`,
@@ -50,7 +41,7 @@ Done on the branch, not live until PR 5 or PR 6 is merged:
 - `js/world.js`, `js/sight.js`, `js/main.js`, `js/play.js`: joined to the new plan, with new stops for music, math, library, quotes,
   facts and the court. Hidden rooms appear on the map once they are found.
 
-Checked at 960x600 and 390x844: all 117 tunnel ways, the signs, Next and Back, the map, direct links, all demos, sound, reduced motion
+Checked before merging, at 960x600 and 390x844: all 117 tunnel ways, the signs, Next and Back, the map, direct links, all demos, sound, reduced motion
 and the plain page. The site is 5.1 MB in total.
 
 Test tools and a full brief for helpers are in the project's shared folder, under `pyramid-tools` (`BRIEF2.md`, `look.js`,
@@ -58,7 +49,7 @@ Test tools and a full brief for helpers are in the project's shared folder, unde
 
 ### Graphics
 
-Done on the branch, not live until PR 5 or PR 6 is merged:
+Done:
 
 - `js/sculpt.js`: turns blended lumps into a smooth skin and grows fur on it (`sculpt`, `limb`, `lump`, `both`, `pelt`, `furMaterial`).
 - Realistic cats and camel, and carved stone cats where they are statues.
@@ -70,13 +61,13 @@ The first version built the scene about 1.8 seconds slower on a slow test machin
 
 ## Who owns which files
 
-The two jobs agreed this so that they never edit the same lines.
+The two jobs agreed this so that they never edited the same lines. Use the same split if two agents work at once.
 
 - **Architecture:** `route`, `maze`, `main`, `world`, `sight`, `den`, `play`, `projects`, `flyover`, `find`, `masonry` (all `.js`),
   `index.html`, `css/`, `README.md`.
 - **Graphics:** `materials`, `textures`, `post`, `effects`, `shapes`, `cats`, `coffin`, `outdoors`, `more`, `quotes`, `stones`,
-  `links`, `hover`, `well`, `sculpt`, and the looks inside `mine` and `work`. It also gets the looks in `den` and `play` once
-  PR 6 is on `main`.
+  `links`, `hover`, `well`, `sculpt`, and the looks inside `mine` and `work`. It also has the looks in
+  `den` and `play` now.
 
 Agreed between them:
 
