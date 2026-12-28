@@ -107,7 +107,8 @@ There is no build step. Serve the folder with `npx http-server` and open the add
   "Just read it" feature, a "My story" section, ConnectX, songs on the albums, YouTube players.
 - Quotes are engraved in the walls, never on panels. Suggest new quotes and wait for a yes before adding any.
 - The fun facts keep Zayd's exact words (`FACTS` in `js/maze.js`, the same text in `#facts` in `index.html`).
-- Tapping an item opens a blurb about that item only.
+- Tapping a job or a trophy opens a blurb about that item only. Albums and books have no blurb: a tap slides one off its shelf and
+  says its title and artist or author (`pull` in `js/den.js`). Books stand spine out and stick out a little, so it is clear what to tap.
 - Job cards are one or two short lines plus tool icons. Contact links are icons.
 - The physics engine speedup on the site is 45x. The resume has its own figure and stays as it is.
 - Flyover's result keeps its caveat: "possible, not confirmed".
