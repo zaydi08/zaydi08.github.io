@@ -429,7 +429,7 @@ async function start() {
   const PAIR = { east: 'hall', west: 'hall', north: 'hall', side: 'burial' };
   function door(p) {
     if (car) return false; if (STOPS[here].id === 'work' && p.x < -25.7) { rideTo(1); return true; }
-    if (Math.abs(p.y - pos.y) > 9) return false; const id = STOPS[here].id, k = Object.keys(REGION).find(k => { const r = ROOMS[k]; return p.x > r.x[0] - .05 && p.x < r.x[1] + .05 && p.z > r.z[0] - .05 && p.z < r.z[1] + .05; }); if (!k || id === 'summit') return false;
+    if (Math.abs(p.y - pos.y) > 9) return false; const id = STOPS[here].id, k = Object.keys(REGION).find(k => { const r = ROOMS[k]; return p.x > r.x[0] - .05 && p.x < r.x[1] + .05 && p.z > r.z[0] - .05 && p.z < r.z[1] + .05 && W.cell[k].visible; }); if (!k || id === 'summit') return false;
     const to = REGION[k] === id ? PAIR[k] : REGION[k]; if (!to || to === id) return false; go(byId(to)); return true;
   }
   addEventListener('keydown', e => {
