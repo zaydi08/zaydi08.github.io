@@ -98,11 +98,11 @@ export function startWell({ scene, W, small, say, sound }) {
     burst, get live() { return live; },
     active(v) { if (v === on.v) return; on.v = v; if (v) { connect(); for (let i = 0; i < 14; i++) if (rec) { const e = rec.edits[(idx + i) % rec.edits.length]; emit(e[2], e[3], e[4]); motes[(next + N - 1) % N].y = .8 + (i % 14) * .48; } } else { disconnect(); timers.forEach(clearTimeout); story = null; want = REST; } },
     frame(dt, camera, time) {
-      const near = camera.position.x > 12 && camera.position.z > -32; pts.visible = near; if (!near) { label.forEach(l => { l.s.visible = false; l.m = null; }); return; }
+      const near = W.cell.well.visible; pts.visible = near; if (!near) { label.forEach(l => { l.s.visible = false; l.m = null; }); return; }
       if (!story && rec && performance.now() - heard > 4000) { clock += dt; const last = rec.edits.at(-1)[0]; if (clock > last) { clock = 0; idx = 0; } while (idx < rec.edits.length && rec.edits[idx][0] < clock) { const e = rec.edits[idx++]; emit(e[2], e[3], e[4]); } }
       // The lid is stone: it strains, gives way, then rocks to a stop, and grit falls from it while it moves
       if (calm) lid = want; else for (let left = dt; left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120), stuck = want > lid + .3 ? Math.min(1, .16 + Math.abs(speed) * 2.4) : 1; speed += ((want - lid) * 15 * stuck - speed * 4.6) * h; lid += speed * h; }
-      shed += Math.abs(speed) * dt; if (want > REST && shed > .05) { shed = 0; W.puffs?.dust(at.set(C.x + (Math.random() - .5) * 3.4, 4.6, -5.2), 2, { spread: .3, wild: .25, size: .3, life: 1.5, v: fall }); }
+      shed += Math.abs(speed) * dt; if (want > REST && shed > .05) { shed = 0; W.puffs?.dust(W.cell.well.localToWorld(at.set(C.x + (Math.random() - .5) * 3.4, 4.6, -5.2)), 2, { spread: .3, wild: .25, size: .3, life: 1.5, v: fall }); }
       if (Math.abs(lid - drawn) > .004) { drawEye(lid); drawn = lid; } eye.material.emissiveIntensity = .3 + lid * .55 + Math.max(0, lid - .6) * Math.sin(time * 2.2) * .12; pts.material.uniforms.t.value = calm ? 0 : time; W.water.material.uniforms.heat.value = Math.max(0, lid - REST);
       for (let i = 0; i < N; i++) { const m = motes[i]; if (m.life <= 0) continue; m.y += m.v * dt * (.55 + Math.min(1, (m.y - .5) * .5) * .45); m.a += dt * .16; m.life = m.y > TOP ? 0 : 1; const f = Math.min(1, (m.y - .5) * 2.5, TOP - m.y); m.f = f;
         o.position.set(C.x + Math.cos(m.a) * m.r, m.y, C.z + Math.sin(m.a) * m.r); o.quaternion.copy(camera.quaternion); o.scale.setScalar(m.life ? m.size * Math.max(0, f) * 1.15 * (1 + Math.sin(time * 3 + i) * .12) : 0); o.updateMatrix(); pts.setMatrixAt(i, o.matrix); m.p = (m.p || new THREE.Vector3()).copy(o.position); }

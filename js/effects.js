@@ -28,7 +28,7 @@ export function makeFire(torches, small) {
         p.x-=v.y*y*y*.3;p.x+=(n1(vec2(p.x*5.+s,p.y*4.2-t*4.2+s))-.5)*.3*y+(n1(vec2(s*3.,p.y*9.-t*7.))-.5)*.1*y;
         float w=.185*pow(max(0.,1.-y),.62)*smoothstep(-.13,.1,p.y)*(1.+(n1(vec2(t*3.,s))-.5)*.2)+.001,d=abs(p.x)/w;
         float body=smoothstep(1.,.35,d)*smoothstep(1.,.5,y+n1(vec2(p.x*9.+s,p.y*6.-t*6.))*.32)*step(-.13,p.y),core=smoothstep(.75,.0,d)*smoothstep(.72,.1,y)*step(-.1,p.y),blue=smoothstep(.1,-.06,p.y)*body;
-        vec3 c=mix(vec3(2.6,.42,.03),vec3(5.5,2.3,.5),body)*body+vec3(7.,4.6,2.)*core*core;c=mix(c,vec3(.35,.55,1.6),blue*.45);
+        vec3 c=mix(vec3(1.5,.2,.008),vec3(4.2,1.25,.12),body)*body+vec3(5.5,2.7,.62)*core*core;c=mix(c,vec3(.35,.55,1.6),blue*.45);
         gl_FragColor=vec4((c+vec3(1.,.36,.09)*halo*.2*far)*min(1.4,v.x),1.);${OUT}}` }));
   fire.frustumCulled = false;
 

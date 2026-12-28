@@ -6,11 +6,12 @@ import { damp } from './effects.js';
 import { inlay, fuse } from './coffin.js';
 
 const V2 = (x, y) => new THREE.Vector2(x, y), OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
-// The coin's face, in units of its own width. The icon and the beads stand up from dark blue glass.
+// The coin's face, in units of its own width. The icon and a ring of beads were struck up from a field that has since gone dark;
+// hands keep the high parts bright.
 function face(icon, k) {
   const P = inlay(1, 1, k).frame(.5, .5), ring = r => { const p = new Path2D(); p.arc(0, 0, r, 0, 7); return p; }, big = new Path2D(); big.addPath(icon, new DOMMatrix([.0355, 0, 0, .0355, -.284, -.284]));
-  P.rect('gold', -.5, -.5, 1, 1); for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2, p = new Path2D(); p.arc(Math.cos(a) * .447, Math.sin(a) * .447, .0135, 0, 7); P.fill('black', p); }
-  P.fill('wire', ring(.427)); P.fill('lapis', ring(.412)); P.line('black', big, .022); P.fill('gold', big); return P.done(1.25, undefined, .42);
+  P.rect('gold', -.5, -.5, 1, 1); P.line('dull', ring(.447), .034); for (let i = 0; i < 56; i++) { const a = i / 56 * Math.PI * 2, p = new Path2D(); p.arc(Math.cos(a) * .447, Math.sin(a) * .447, .0135, 0, 7); P.fill('wire', p); }
+  P.fill('gold', ring(.427)); P.fill('dull', ring(.408)); P.line('black', big, .012); P.fill('skin', big); return P.done(2.2, undefined, .3, 2);
 }
 function label(text) {
   const c = canvas(512, 96), g = c.getContext('2d'); g.font = '54px Bevan'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 14; g.fillStyle = '#ffe2ae'; g.fillText(text, 256, 66); g.fillText(text, 256, 66); return texture(c, { repeat: false });

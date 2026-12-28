@@ -1,5 +1,5 @@
 // The project hall. Turn left for the physics engine, right for WikiPulse, or go straight on for Flyover.
-// Each has its own room behind it.
+// Each has its own door, and a tunnel that leads down or up to its room.
 import * as THREE from '../lib/three.module.min.js';
 import { sign, mural, glyph, canvas, texture, rnd, pick, INK, fbm } from './textures.js';
 import { plane } from './flyover.js';
@@ -21,7 +21,7 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
   const head = (t, sub, x, z, side, w = 4.4, y = 1.7) => { const s = sign(t, { w: 1100, h: 280, size: 112, sub, bg: '#2a1709' }); return decal(s, w, w * .2545, x, y, z, side, undefined, readable(s)); };
   const wall = (z, side, x, img, ratio, name, sub, scroll, demo) => {
     poster(img, 4.4, 4.4 / ratio, x, 3.95, z, side, `Read about ${name === 'WikiPulse' ? name : 'the ' + name.toLowerCase()}`, scroll); head(name, sub, x, z + (side === 'n' ? .03 : -.03), side);
-    const p = plinth(25, z + (side === 'n' ? 1.5 : -1.5), 'Step inside', side === 'n' ? 0 : Math.PI); zone(p, 'Go in and try it', 'goto', demo); return p;
+    const p = plinth(25, z + (side === 'n' ? 1.5 : -1.5), 'Step inside', side === 'n' ? 0 : Math.PI); zone(p, 'Into the tunnel', 'enter', { physics: 'n0', wikipulse: 's0' }[demo]); return p;
   };
 
   // Left: a small pyramid with a stone going round it
@@ -50,7 +50,7 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
     for (let i = 0; i < 5; i++) g.drawImage(glyph(['𓀀', '𓀙', '𓉴', '𓀗', '𓀃'][i], [INK.red, INK.blue, INK.gold, INK.teal, INK.red][i], INK.dark, 512), 95 + i * 262, 310, 262, 380);
     g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '110px Bevan'; g.fillText('Things I’ve built', w / 2, 210); g.font = '600 64px Zilla'; g.fillText('There’s a working demo in every room.', w / 2, 850, w - 160);
   }), 3.3, 2.2, EAST - .03, 3.75, -20.45, 'e');
-  const f = plinth(31.6, -22.1, 'Step inside', -Math.PI / 2); zone(f, 'Go in and try it', 'goto', 'flyover'); const bird = plane(M, mesh, f); bird.scale.setScalar(1.7); mesh(weld([put(new THREE.CylinderGeometry(.018, .018, .62, 10), 0, 1.06), put(new THREE.CylinderGeometry(.12, .16, .04, 24), 0, .78), put(new THREE.SphereGeometry(.035, 14, 10), 0, 1.38)]), M.gold, 0, 0, 0, f);
+  const f = plinth(31.6, -22.1, 'Step inside', -Math.PI / 2); zone(f, 'Into the tunnel', 'enter', 'e0'); const bird = plane(M, mesh, f); bird.scale.setScalar(1.7); mesh(weld([put(new THREE.CylinderGeometry(.018, .018, .62, 10), 0, 1.06), put(new THREE.CylinderGeometry(.12, .16, .04, 24), 0, .78), put(new THREE.SphereGeometry(.035, 14, 10), 0, 1.38)]), M.gold, 0, 0, 0, f);
   const d = plinth(31.6, -20, 'Next project', -Math.PI / 2), kit = cat(.5); kit.position.y = .76; d.add(kit); zone(d, 'Next project', 'next');
 
   // Three ways to go, inlaid in the floor under the light
