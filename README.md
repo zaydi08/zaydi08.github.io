@@ -16,7 +16,8 @@ GitHub Pages serves this folder as it is, at https://zaydi08.github.io. Push to 
 | Stone, metal and wood, and the light and air of each room (`MOODS`) | `js/materials.js`; the patterns are drawn in `js/textures.js` |
 | Glow, corner shade and colour grade | `js/post.js` |
 | Flames, dust, sparks, light shafts and water | `js/effects.js` |
-| How the cats move | `js/cats.js` |
+| The cats: their shape, coats and how they move | `js/cats.js` |
+| How animals are modelled and grow fur | `js/sculpt.js` |
 | What lights up under the pointer and springs when tapped | `js/hover.js` |
 | The sarcophagus and how it opens | `js/coffin.js` |
 | Worn edges and frames that the rooms share | `js/shapes.js` |

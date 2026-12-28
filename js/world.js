@@ -168,7 +168,7 @@ export function buildWorld(scene, { low = false } = {}) {
   doorway(1.7, -7.4, 'e', 2.2, 3, 'Side passage'); doorway(21, -14.2, 'w', 2.2, 3, 'Side passage'); doorway(20, -35.8, 'w', 2.2, 3, 'Passages'); doorway(6.5, -46, 'e', 2.2, 3, 'Passages');
 
   // ---------- The cat ----------
-  const cat = scale => makeCat(M, mesh, scale);
+  const cat = (scale, o) => makeCat(M, mesh, scale, o);
 
   // ---------- Hall ----------
   const colGeo = new THREE.LatheGeometry([[.95, 0], [.95, .28], [.7, .32], [.66, .6], [.62, 5.6], [.66, 5.7], [.66, 5.9], [.78, 6.25], [1.05, 6.8], [1.32, 7.15], [1.3, 7.25], [.8, 7.3], [.8, 8]].map(p => new THREE.Vector2(...p)), 40);

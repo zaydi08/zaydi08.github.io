@@ -5,7 +5,8 @@ let seed = 7;
 export const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 export const pick = a => a[Math.floor(rnd() * a.length)];
 
-export const INK = { red: '#9c2a1b', blue: '#1f4f95', teal: '#1f8f88', gold: '#e2a02a', dark: '#2a1709', cream: '#f0d8a0', green: '#4f7f3a' };
+// Pigments as they look after three thousand years: ochre, Egyptian blue, malachite, orpiment, soot, gypsum
+export const INK = { red: '#8c3322', blue: '#234f86', teal: '#2c7d72', gold: '#c98f35', dark: '#2a1a0e', cream: '#dccaa2', green: '#56743f' };
 export const GLYPHS = [...'𓂀𓀀𓁢𓁟𓅃𓃠𓊝𓆏𓊃𓄿𓇌𓂧𓀁𓀃𓋹𓆓𓅓𓈖𓇳𓊪𓏏𓎛𓃀𓎡𓂋𓆑𓎼𓇋𓅱𓋴𓈙𓐍𓃭𓆼𓅆'];
 
 // Tiling value noise, 0..1
@@ -73,25 +74,33 @@ function surface(size, metres, strength, paint) {
 export const wear = (s, ex) => ({ map: s.map, normalMap: s.normalMap, roughnessMap: s.armMap, aoMap: s.armMap, roughness: 1, ...ex });
 
 // Stone blocks: `rows` courses, each cut into blocks. One tile covers `metres`. `sand` is how much has settled in the joints.
-function masonry({ size = 1024, rows, cuts, base, vary, joint = .012, metres, rough = 1, sand = .6, matte = .95, chips = 1 }) {
+// Real dressed limestone: flat faces, fine joints, a sawn or pecked finish, bedding lines, pores, stains, and a few knocked corners.
+function masonry({ size = 1024, rows, cuts, base, vary, joint = .004, metres, rough = 1, sand = .6, matte = .95, chips = 1 }) {
   const courses = Array.from({ length: rows }, () => {
     const n = pick(cuts), off = rnd(), xs = [0]; for (let i = 1; i < n; i++) xs.push((i + (rnd() - .5) * .45) / n);
-    return { off, xs, b: xs.map(() => ({ tone: rnd(), warm: rnd() - .5, tx: (rnd() - .5) * .5, ty: (rnd() - .5) * .5, out: rnd() })) };
+    return { off, xs, b: xs.map(() => ({ tone: rnd(), warm: rnd() - .5, tx: (rnd() - .5) * .16, ty: (rnd() - .5) * .16, out: rnd(), way: rnd() < .5 ? 1 : -1, peck: rnd() })) };
   });
-  const wobble = soft(size, 8), big = soft(size, 6), mid = soft(size, 23, layered, .37), bite = soft(size, 40, single, .61), drift = soft(size, 4, layered, .83);
-  return surface(size, metres, 15, (i, x, y, o) => {
-    const u = x / size, v = y / size, r = Math.min(rows - 1, (v * rows) | 0), fy = v * rows - r, c = courses[r], wob = (wobble[i] - .5) * .012;
+  const wobble = soft(size, 8), big = soft(size, 6), mid = soft(size, 23, layered, .37), bite = soft(size, 40, single, .61), drift = soft(size, 4, layered, .83), fine = soft(size, 50, single, .19), px = metres / size;
+  return surface(size, metres, 13, (i, x, y, o) => {
+    const u = x / size, v = y / size, r = Math.min(rows - 1, (v * rows) | 0), fy = v * rows - r, c = courses[r], wob = (wobble[i] - .5) * .004 + (fine[i] - .5) * .0016;
     let cu = u + c.off + wob; cu -= Math.floor(cu); let k = c.xs.length - 1; while (k && c.xs[k] > cu) k--;
-    const B = c.b[k], left = c.xs[k], right = c.xs[k + 1] ?? 1, dx = Math.min(cu - left, right - cu), dy = Math.min(fy, 1 - fy) / rows + wob * .5;
-    // Corners have lost pieces: the joint reaches further in wherever the noise says so
-    const near = Math.min(dx, dy), cx = Math.max(0, joint * 4 - dx), cy = Math.max(0, joint * 4 - dy), corner = Math.sqrt(cx * cx + cy * cy) / joint, gone = Math.max(0, bite[i] + mid[i] * .6 - 1.02 + corner * .035) * joint * 7 * chips;
-    const edge = step01(0, joint * 1.5, near - gone), n = big[i], m = mid[i], f = speck(x, y), pit = bite[i] > .86 && m > .5 ? 1 : 0, tool = Math.sin((u * 190 + v * 120) + m * 9) * .5 + .5;
-    const slope = (cu - left - (right - left) / 2) * B.tx + (fy - .5) * B.ty * .5, h = edge * (.62 + B.out * .12 + slope * .35 + (n - .5) * .34 * rough + (m - .5) * .26 * rough + tool * .025 * rough) + f * .018 - pit * .1;
-    const fill = clamp((1 - edge) * 1.5 - .35 + (drift[i] - .5) * 1.4) * sand * (fy > .5 ? 1 : .55), dust = clamp(drift[i] * 1.6 - .75) * sand * .5;
-    const t = (.5 + .5 * edge) * (.76 + (n - .5) * .34 + m * .3 + (B.tone - .5) * vary + (f - .5) * .07) * (1 - pit * .22), w = B.warm * vary * .32, q = clamp(fill + dust);
-    o[0] = h + fill * .2; o[1] = base[0] * t * (1 + w) * (1 - q) + 222 * q; o[2] = base[1] * t * (1 - q) + 176 * q; o[3] = base[2] * t * (1 - w * 1.6) * (.92 + n * .14) * (1 - q) + 118 * q;
-    o[4] = clamp(matte + (.5 - m) * .22 + q * .2); o[5] = (.38 + .62 * step01(0, joint * 3.2, near)) * (1 - pit * .3);
+    const B = c.b[k], left = c.xs[k], right = c.xs[k + 1] ?? 1, dx = Math.min(cu - left, right - cu), dy = Math.min(fy, 1 - fy) / rows + wob * .5, n = big[i], m = mid[i], q0 = fine[i];
+    // Most edges are crisp. Here and there a corner or a stretch of edge has been knocked off.
+    const near = Math.min(dx, dy), cx = Math.max(0, .03 - dx), cy = Math.max(0, .03 - dy), corner = Math.sqrt(cx * cx + cy * cy) / .03, gone = Math.max(0, bite[i] * .7 + m * .7 + q0 * .25 - 1.16 + corner * .3 + (n - .5) * .35) * .05 * chips;
+    const edge = step01(0, joint * 1.3, near - gone), broken = clamp(gone * 60) * step01(.035, 0, near), f = speck(x, y), f2 = speck(x >> 1, (y >> 1) + 91), pore = f2 > .985 && m > .42 ? 1 : 0, pit = bite[i] > .9 && m > .55 ? step01(.9, .95, bite[i]) : 0;
+    // The mason's strokes slant one way on each block and fade where the face has weathered
+    const stroke = grain[(((x * B.way + y * 1.15) / 2.4 | 0) & 255) * 256 + (((y * B.way - x * .25) / 26 | 0) & 255)], worn = step01(.4, .62, n + (m - .5) * .4), tool = (stroke - .5) * (1 - worn) * (.35 + B.peck * .65), bed = grain[((y * 1.0 + wobble[i] * 26 | 0) & 255) * 256 + r] - .5;
+    const slope = (cu - left - (right - left) / 2) * B.tx + (fy - .5) * B.ty * .5, h = edge * (.66 + B.out * .07 + slope * .35 + (n - .5) * .16 * rough + (m - .5) * .13 * rough + (q0 - .5) * .05 * rough + tool * .05 * rough + bed * .012) + (f - .5) * .014 - pore * .05 - pit * .13 - broken * .1;
+    const fill = clamp((1 - edge) * 1.3 - .45 + (drift[i] - .5) * 1.4) * sand * (fy > .5 ? 1 : .5), dust = clamp(drift[i] * 1.6 - .8) * sand * .4, stain = step01(.52, .78, drift[(i + size * 200) % (size * size)] * .6 + m * .45);
+    const t = (.46 + .54 * edge) * (.8 + (n - .5) * .16 + (m - .5) * .17 + (q0 - .5) * .08 + bed * .035 + tool * .06 + (B.tone - .5) * vary + (f - .5) * .09 + (f2 - .5) * .05) * (1 - pore * .3) * (1 - pit * .25) * (1 - stain * .17) * (1 + broken * .14), w = B.warm * vary * .22 + stain * .05, q = clamp(fill + dust);
+    o[0] = h + fill * .2; o[1] = base[0] * t * (1 + w) * (1 - q) + 208 * q; o[2] = base[1] * t * (1 - q) + 180 * q; o[3] = base[2] * t * (1 - w * 1.8) * (.95 + n * .1) * (1 - q) + 140 * q;
+    o[4] = clamp(matte + (.5 - m) * .16 - worn * .05 + q * .2); o[5] = (.4 + .6 * step01(0, joint * 3.6, near - gone * .6)) * (1 - pit * .4) * (1 - pore * .3);
   });
+}
+// The grain of cut stone seen from close by: crystals, pores and shell fragments. Laid over every stone surface at a small scale.
+function grit(size = 512) {
+  const a = soft(size, 13), b = soft(size, 37, single, .3), c = soft(size, 50, layered, .7);
+  return surface(size, 1, 8, (i, x, y, o) => { const f = speck(x, y), g = speck(x >> 1, y >> 1), hole = step01(.7, .82, b[i] * .6 + c[i] * .45), h = a[i] * .32 + c[i] * .4 + f * .06 + g * .09 - hole * .34, t = clamp(.5 + (a[i] - .5) * .3 + (c[i] - .5) * .45 + (f - .5) * .16 + (g - .5) * .14 - hole * .3); o[0] = h; o[1] = o[2] = o[3] = t * 255; o[4] = 1; o[5] = 1; });
 }
 
 // Rough rock with beds of harder stone running through it, and damp where water has found a way down
@@ -178,8 +187,18 @@ function chip(c, amount = .34) {
   })();
   g.globalCompositeOperation = 'destination-out';
   for (let x = 0; x < c.width; x += 512) for (let y = 0; y < c.height; y += 512) g.drawImage(n, x, y, 512, 512);
+  // What is left has faded unevenly, cracked, and taken on dust and smoke
+  g.globalCompositeOperation = 'source-atop'; const a = patina(); for (let x = 0; x < c.width; x += 512) for (let y = 0; y < c.height; y += 512) g.drawImage(a, x, y);
   g.globalCompositeOperation = 'source-over';
   return c;
+}
+let aged; function patina() {
+  if (aged) return aged; const n = 512, c = canvas(n), g = c.getContext('2d'), im = g.createImageData(n, n), a = soft(n, 4, layered, .21), b = soft(n, 11, layered, .43), d = soft(n, 7, layered, .71), e = soft(n, 45, single, .15);
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n, y = i / n | 0, crack = (1 - step01(.0, .007, Math.abs(d[i] - .5 + (e[i] - .5) * .05))) * step01(.5, .66, b[i]), brush = grain[(y * 3 & 255) * 256 + (x >> 4 & 255)] - .5, dust = clamp((a[i] - .46) * 2.6 + (b[i] - .5) * .9) * .42 + brush * .07 + (speck(x, y) - .5) * .12, dark = clamp((.46 - a[i]) * 2 + (b[i] - .5) * .5) * .34 + crack * .4, k = i * 4;
+    if (dark > dust) { im.data[k] = 52; im.data[k + 1] = 38; im.data[k + 2] = 26; im.data[k + 3] = clamp(dark) * 255; } else { im.data[k] = 205; im.data[k + 1] = 184; im.data[k + 2] = 150; im.data[k + 3] = clamp(dust) * 255; }
+  }
+  g.putImageData(im, 0, 0); return (aged = c);
 }
 
 // The band that runs round each room, 4 m long and 1 m tall
@@ -229,26 +248,31 @@ export function sign(text, { w = 1024, h = 256, size = 92, color = '#f6d488', bg
 
 function starCeiling() {
   const c = canvas(1024), g = c.getContext('2d');
-  g.fillStyle = '#1c3d74'; g.fillRect(0, 0, 1024, 1024);
-  g.strokeStyle = '#eec25a'; g.lineCap = 'round';
+  g.fillStyle = '#23416a'; g.fillRect(0, 0, 1024, 1024);
+  g.strokeStyle = '#cfae66'; g.lineCap = 'round';
   for (let r = 0; r < 8; r++) for (let i = 0; i < 8; i++) {
     const x = 64 + i * 128 + (r % 2 ? 64 : 0), y = 64 + r * 128, a0 = rnd();
     g.lineWidth = 10;
     for (let k = 0; k < 5; k++) { const a = a0 + k * Math.PI * .4; g.beginPath(); g.moveTo(x % 1024, y); g.lineTo(x % 1024 + Math.cos(a) * 34, y + Math.sin(a) * 34); g.stroke(); }
     g.fillStyle = INK.red; g.beginPath(); g.arc(x % 1024, y, 7, 0, 7); g.fill();
   }
-  const o = canvas(1024), og = o.getContext('2d'); og.fillStyle = '#7d5c38'; og.fillRect(0, 0, 1024, 1024); og.drawImage(chip(c, .3), 0, 0);
+  const o = canvas(1024), og = o.getContext('2d'); og.fillStyle = '#8b7455'; og.fillRect(0, 0, 1024, 1024); og.drawImage(chip(c, .3), 0, 0);
   const t = texture(o); t.repeat.setScalar(1 / 4); return t;
 }
 
 function columnPaint() {
   const c = canvas(1024, 1024), g = c.getContext('2d');
-  g.fillStyle = '#c79a5c'; g.fillRect(0, 0, 1024, 1024);
+  g.fillStyle = '#c9b189'; g.fillRect(0, 0, 1024, 1024);
   const band = (y, h, s) => { g.fillStyle = s; g.fillRect(0, y, 1024, h); };
   [[0, INK.blue], [26, INK.gold], [44, INK.red], [70, INK.gold], [88, INK.teal]].forEach(([y, s]) => { band(300 + y, 20, s); band(860 + y, 20, s); });
   for (let i = 0; i < 16; i++) { g.fillStyle = [INK.teal, INK.blue][i % 2]; g.beginPath(); g.moveTo(i * 64, 290); g.quadraticCurveTo(i * 64 + 4, 80, i * 64 + 32, 20); g.quadraticCurveTo(i * 64 + 60, 80, i * 64 + 64, 290); g.fill(); g.fillStyle = INK.gold; g.fillRect(i * 64 + 29, 110, 6, 180); }
   for (let i = 0; i < 8; i++) for (let r = 0; r < 4; r++) g.drawImage(glyph(pick(GLYPHS), pick([INK.red, INK.blue, INK.teal])), i * 128 + 10, 420 + r * 108, 104, 104);
-  return texture(chip(c, .22));
+  // The figures are cut into the stone and then painted, so the picture and its relief come from the same drawing
+  const p = chip(c, .3).getContext('2d').getImageData(0, 0, 1024, 1024).data, a = soft(1024, 12, layered, .33), b = soft(1024, 40, layered, .52);
+  return surface(1024, 1, 9, (i, x, y, o) => {
+    const k = i * 4, on = p[k + 3] / 255, l = (p[k] * .3 + p[k + 1] * .6 + p[k + 2] * .1) / 255, s = .78 + a[i] * .22 + (b[i] - .5) * .22 + (speck(x, y) - .5) * .08, line = step01(.34, .12, l) * on;
+    o[0] = a[i] * .12 + b[i] * .1 + on * .1 - line * .3 - step01(.7, .4, l) * on * .07 + speck(x, y) * .012; o[1] = p[k] * on * (.8 + s * .2) + 198 * s * (1 - on); o[2] = p[k + 1] * on * (.8 + s * .2) + 174 * s * (1 - on); o[3] = p[k + 2] * on * (.8 + s * .2) + 138 * s * (1 - on); o[4] = .84 + (b[i] - .5) * .2; o[5] = 1 - line * .35;
+  });
 }
 
 export function glow(stops = [[0, '#fff'], [.12, '#ffffffd0'], [.3, '#ffffff58'], [.6, '#ffffff14'], [1, '#fff0']]) {
@@ -259,11 +283,11 @@ export function glow(stops = [[0, '#fff'], [.12, '#ffffffd0'], [.3, '#ffffff58']
 
 export function makeTextures() {
   const T = {
-    wall: masonry({ rows: 5, cuts: [2, 3, 3, 4], base: [226, 184, 128], vary: .3, metres: 4, joint: .008 }),
-    floor: masonry({ rows: 3, cuts: [2, 3], base: [178, 146, 106], vary: .34, metres: 4, joint: .008, rough: .5, matte: .8, sand: .9, chips: .7 }),
-    outer: masonry({ size: 512, rows: 1, cuts: [1], base: [230, 186, 130], vary: .1, metres: 1, joint: .02, rough: 1.5, sand: .3 }),
-    plain: masonry({ size: 512, rows: 1, cuts: [1], base: [232, 194, 140], vary: 0, metres: 1, joint: 1e-6, rough: 1.1, sand: .2, chips: 0 }),
-    rock: bedrock(), wood: planks(), sand: ripples(), gold: beaten(256, [255, 196, 92]), bronze: beaten(256, [150, 98, 52], { green: .75, smooth: .34 }), granite: granite(256, [30, 31, 38], [120, 118, 126], .5), blue: granite(256, [34, 84, 164], [226, 190, 96], .55),
+    wall: masonry({ rows: 5, cuts: [2, 3, 3, 4], base: [222, 198, 162], vary: .2, metres: 4 }),
+    floor: masonry({ rows: 3, cuts: [2, 3], base: [186, 168, 141], vary: .2, metres: 4, rough: .5, matte: .82, sand: .8, chips: .7 }),
+    outer: masonry({ size: 512, rows: 1, cuts: [1], base: [224, 200, 164], vary: .1, metres: 1, joint: .02, rough: 1.5, sand: .3 }),
+    plain: masonry({ size: 512, rows: 1, cuts: [1], base: [226, 204, 170], vary: 0, metres: 1, joint: 1e-6, rough: 1.1, sand: .2, chips: 0 }),
+    grit: grit(), rock: bedrock(), wood: planks(), sand: ripples(), gold: beaten(512, [255, 212, 118]), bronze: beaten(256, [150, 98, 52], { green: .75, smooth: .34 }), granite: granite(256, [30, 31, 38], [120, 118, 126], .5), blue: granite(256, [34, 84, 164], [226, 190, 96], .55),
     stars: starCeiling(), frieze: frieze(), column: columnPaint(), glow: glow(), drifts: drifts(), soot: soot(), contact: contact(),
   };
   baked = {}; return T; // 30 MB of noise nobody needs again
