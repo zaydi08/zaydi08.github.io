@@ -57,6 +57,8 @@ export function sculpt(parts, { cell = .02, paint, color = [.5, .5, .5], fur = 0
 }
 
 // ---------- Fur ----------
+// A phone's screen is too small to tell so many shells apart
+const phone = Math.min(innerWidth, innerHeight) < 600; export const layers = n => phone ? Math.ceil(n / 2) : n;
 // `coat` is a sculpted skin. Returns the same skin repeated `shells` times for one draw call. Wear it over the skin itself.
 export function pelt(coat, shells) {
   const g = new THREE.InstancedBufferGeometry(); g.index = coat.index; for (const k of ['position', 'normal', 'uv', 'color', 'hair']) g.setAttribute(k, coat.attributes[k]);

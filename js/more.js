@@ -4,7 +4,7 @@ import { sign, canvas, texture } from './textures.js';
 import { cartouche } from './quotes.js';
 import { bake, loft, height } from './outdoors.js';
 import { damp } from './effects.js';
-import { sculpt, limb, lump, both, field, pelt, furMaterial } from './sculpt.js';
+import { sculpt, limb, lump, both, field, pelt, layers, furMaterial } from './sculpt.js';
 import { put, weld, moulding, bevel } from './shapes.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -218,5 +218,5 @@ export function makeCamel(M, low) {
   wear(tack(P), new THREE.MeshStandardMaterial({ ...weave(), vertexColors: true, roughness: .95, side: THREE.DoubleSide, normalScale: new THREE.Vector2(.5, .5) }), true);
   const wood = new THREE.Mesh(saddle(), M.wood); wood.castShadow = wood.receiveShadow = true; body.add(wood);
   const eyes = new THREE.Mesh(weld([-1, 1].map(s => put(new THREE.SphereGeometry(.0185, 24, 18), s * .0515, .036, .074))), new THREE.MeshPhysicalMaterial({ color: 0x1c0a04, roughness: .06, envMapIntensity: 1.6 })); head.add(eyes);
-  return { g, body, neck, head, jaw, tail, rest, lod(d) { const k = clamp((21 - d) / 12); fur.visible = k > .02; coats.instanceCount = Math.max(2, Math.ceil(shells * k)); under.color.setScalar(lerp(.92, .55, k)); } };
+  return { g, body, neck, head, jaw, tail, rest, lod(d) { const k = clamp((21 - d) / 12); fur.visible = k > .02; coats.instanceCount = layers(Math.max(2, Math.ceil(shells * k))); under.color.setScalar(lerp(.92, .55, k)); } };
 }

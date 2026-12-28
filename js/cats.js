@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { damp } from './effects.js';
 import { put, weld } from './shapes.js';
-import { sculpt, field, limb, lump, both, pelt, furMaterial } from './sculpt.js';
+import { sculpt, field, limb, lump, both, pelt, layers, furMaterial } from './sculpt.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, step = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const rnd = i => Math.abs(Math.sin(i * 91.7) * 47.3) % 1;
@@ -133,7 +133,7 @@ export function makeCat(M, mesh, scale = 1, { stone = false } = {}) {
     const o = mesh(shape(k, () => sized(k, lay(make(), how))), C.skin, 0, 0, 0, parent); o.userData.loose = true; return o;
   }, fluff = (k, make, parent, how) => {
     if (stone) return; const o = mesh(shape('fur-' + k, () => coat(sized(k, lay(make(), how)))), C.fur, 0, 0, 0, parent); o.userData.loose = true; o.castShadow = false;
-    o.onBeforeRender = (r, s, cam, f) => { const d = far.setFromMatrixPosition(o.matrixWorld).distanceTo(near.setFromMatrixPosition(cam.matrixWorld)) / g.scale.x; f.instanceCount = d < 2.4 ? 12 : d < 5.5 ? 6 : d < 13 ? 3 : 0; };
+    o.onBeforeRender = (r, s, cam, f) => { const d = far.setFromMatrixPosition(o.matrixWorld).distanceTo(near.setFromMatrixPosition(cam.matrixWorld)) / g.scale.x; f.instanceCount = layers(d < 2.4 ? 12 : d < 5.5 ? 6 : d < 13 ? 3 : 0); };
   };
   const paw = () => sculpt(PAWS(), { cell: .015, paint: onBody }), body = wear('body', () => weld([sculpt(BODY(), { cell: .034, paint: onBody }), paw()]), torso, 'body'); body.userData.feet = [[-.4, -.55, .4, .3], [-.22, .28, .22, .52], [.1, -.62, .52, .05]]; // where it presses on the floor
   fluff('body', () => sculpt(BODY(), { cell: .05, paint: onBody, comb: [0, -1, -.35] }), torso, 'body');

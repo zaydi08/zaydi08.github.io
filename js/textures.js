@@ -287,7 +287,7 @@ export function makeTextures() {
     floor: masonry({ rows: 3, cuts: [2, 3], base: [186, 168, 141], vary: .2, metres: 4, rough: .5, matte: .82, sand: .8, chips: .7 }),
     outer: masonry({ size: 512, rows: 1, cuts: [1], base: [224, 200, 164], vary: .1, metres: 1, joint: .02, rough: 1.5, sand: .3 }),
     plain: masonry({ size: 512, rows: 1, cuts: [1], base: [226, 204, 170], vary: 0, metres: 1, joint: 1e-6, rough: 1.1, sand: .2, chips: 0 }),
-    grit: grit(), rock: bedrock(), wood: planks(), sand: ripples(), gold: beaten(512, [246, 196, 112]), bronze: beaten(256, [150, 98, 52], { green: .75, smooth: .34 }), granite: granite(256, [30, 31, 38], [120, 118, 126], .5), blue: granite(256, [34, 84, 164], [226, 190, 96], .55),
+    grit: grit(), rock: bedrock(), wood: planks(), sand: ripples(), gold: beaten(512, [255, 212, 118]), bronze: beaten(256, [150, 98, 52], { green: .75, smooth: .34 }), granite: granite(256, [30, 31, 38], [120, 118, 126], .5), blue: granite(256, [34, 84, 164], [226, 190, 96], .55),
     stars: starCeiling(), frieze: frieze(), column: columnPaint(), glow: glow(), drifts: drifts(), soot: soot(), contact: contact(),
   };
   baked = {}; return T; // 30 MB of noise nobody needs again
