@@ -9,22 +9,32 @@ export const limb = (a, b, r0, r1 = r0, o = {}) => ({ a, b, r0, r1, k: .05, ...o
 export const lump = (c, r, o = {}) => ({ c, r: Array.isArray(r) ? r : [r, r, r], k: .05, ...o, m: o.turn && new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.turn))).transpose().elements }); // an ellipsoid, `turn` in radians
 export const both = (...parts) => parts.flat(9).flatMap(p => { const f = v => v && [-v[0], v[1], v[2]]; return [p, p.c ? { ...lump(f(p.c), p.r, { ...p, c: f(p.c), turn: p.turn && [p.turn[0], -p.turn[1], -p.turn[2]], comb: f(p.comb) }) } : { ...p, a: f(p.a), b: f(p.b), comb: f(p.comb) }]; }); // the part and its mirror image
 
-function reach(p, x, y, z) {
-  if (p.c) {
-    let dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2]; const m = p.m; if (m) { const X = m[0] * dx + m[3] * dy + m[6] * dz, Y = m[1] * dx + m[4] * dy + m[7] * dz; dz = m[2] * dx + m[5] * dy + m[8] * dz; dx = X; dy = Y; }
-    const [a, b, c] = p.r, ex = dx / a, ey = dy / b, ez = dz / c, k0 = Math.sqrt(ex * ex + ey * ey + ez * ez), fx = ex / a, fy = ey / b, fz = ez / c, k1 = Math.sqrt(fx * fx + fy * fy + fz * fz); return k1 < 1e-9 ? -Math.min(a, b, c) : k0 * (k0 - 1) / k1;
+// The same lump as plain numbers in a fixed order, which the browser works through several times faster
+class Firm {
+  constructor(p) {
+    const q = p.c || p.a, e = p.b || q, r = p.r || [p.r0, p.r1, 1], m = p.m || [1, 0, 0, 0, 1, 0, 0, 0, 1]; this.round = !!p.c; this.cut = !!p.cut; this.turned = !!p.m; this.k = +p.k; this.x = +q[0]; this.y = +q[1]; this.z = +q[2];
+    this.bx = e[0] - q[0]; this.by = e[1] - q[1]; this.bz = e[2] - q[2]; this.over = 1 / (this.bx ** 2 + this.by ** 2 + this.bz ** 2 || 1); this.r0 = +r[0]; this.r1 = +r[1]; this.r2 = +r[2]; this.i0 = 1 / r[0]; this.i1 = 1 / r[1]; this.i2 = 1 / r[2]; this.least = -Math.min(r[0], r[1], r[2]);
+    [this.m0, this.m1, this.m2, this.m3, this.m4, this.m5, this.m6, this.m7, this.m8] = m; this.c = p.c; this.a = p.a; this.b = p.b; this.r = p.r; this.m = p.m; this.color = p.color; this.fur = p.fur; this.comb = p.comb;
   }
-  const [ax, ay, az] = p.a, bx = p.b[0] - ax, by = p.b[1] - ay, bz = p.b[2] - az, h = clamp(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / (bx * bx + by * by + bz * bz || 1));
-  const ux = x - ax - bx * h, uy = y - ay - by * h, uz = z - az - bz * h; return Math.sqrt(ux * ux + uy * uy + uz * uz) - lerp(p.r0, p.r1, h);
+}
+const firm = p => p instanceof Firm ? p : new Firm(p);
+function reach(p, x, y, z) {
+  let dx = x - p.x, dy = y - p.y, dz = z - p.z;
+  if (p.round) {
+    if (p.turned) { const X = p.m0 * dx + p.m3 * dy + p.m6 * dz, Y = p.m1 * dx + p.m4 * dy + p.m7 * dz; dz = p.m2 * dx + p.m5 * dy + p.m8 * dz; dx = X; dy = Y; }
+    dx *= p.i0; dy *= p.i1; dz *= p.i2; const k0 = Math.sqrt(dx * dx + dy * dy + dz * dz); dx *= p.i0; dy *= p.i1; dz *= p.i2; const k1 = Math.sqrt(dx * dx + dy * dy + dz * dz); return k1 < 1e-9 ? p.least : k0 * (k0 - 1) / k1;
+  }
+  let h = (dx * p.bx + dy * p.by + dz * p.bz) * p.over; h = h < 0 ? 0 : h > 1 ? 1 : h; dx -= p.bx * h; dy -= p.by * h; dz -= p.bz * h; return Math.sqrt(dx * dx + dy * dy + dz * dz) - p.r0 - (p.r1 - p.r0) * h;
 }
 export function field(parts) { // the distance to the skin at any point, below zero inside
-  return (x, y, z) => { let d = 9; for (const p of parts) { const e = reach(p, x, y, z); if (p.cut) { const h = Math.max(0, p.k - Math.abs(-e - d)) / p.k; d = Math.max(d, -e) + h * h * p.k * .25; } else { const h = Math.max(0, p.k - Math.abs(e - d)) / p.k; d = Math.min(d, e) - h * h * p.k * .25; } } return d; };
+  const list = parts.map(firm), n = list.length;
+  return (x, y, z) => { let d = 9; for (let i = 0; i < n; i++) { const p = list[i], k = p.k, e = reach(p, x, y, z); if (p.cut) { const g = -e, u = g - d, h = k - (u < 0 ? -u : u); d = g > d ? g : d; if (h > 0) d += h * h / k * .25; } else { const u = e - d, h = k - (u < 0 ? -u : u); d = e < d ? e : d; if (h > 0) d -= h * h / k * .25; } } return d; };
 }
 
 // Turns lumps into a mesh. `cell` is the size of a facet in metres. `paint(x, y, z, nx, ny, nz, c)` may change c = [r, g, b, fur length].
 // Look-ups far from the skin are skipped, so half a centimetre on something cat-sized takes a few hundredths of a second.
 export function sculpt(parts, { cell = .02, paint, color = [.5, .5, .5], fur = 0, comb = [0, -1, 0] } = {}) {
-  const f = field(parts), lo = [9, 9, 9], hi = [-9, -9, -9];
+  parts = parts.map(firm); const f = field(parts), lo = [9, 9, 9], hi = [-9, -9, -9];
   for (const p of parts) if (!p.cut) for (let i = 0; i < 3; i++) { const R = p.c ? (p.m ? Math.max(...p.r) : p.r[i]) : 0; for (const [q, r] of p.c ? [[p.c, R]] : [[p.a, p.r0], [p.b, p.r1]]) { lo[i] = Math.min(lo[i], q[i] - r); hi[i] = Math.max(hi[i], q[i] + r); } }
   const pad = cell * 2.5, n = lo.map((v, i) => Math.ceil((hi[i] - v + pad * 2) / cell) + 1), [nx, ny, nz] = n, S = new Float32Array(nx * ny * nz).fill(9), o = lo.map(v => v - pad), at = (i, j, k) => i + nx * (j + ny * k), B = 4, near = new Map(), slack = cell * B * 1.5;
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
@@ -36,13 +46,13 @@ export function sculpt(parts, { cell = .02, paint, color = [.5, .5, .5], fur = 0
   // One vertex in every cell the skin passes through, one quad across every edge it crosses
   const id = new Int32Array(nx * ny * nz).fill(-1), P = [], I = [], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8), whose = [];
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    let mask = 0; for (let q = 0; q < 8; q++) { v[q] = S[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; if (v[q] < 0) mask |= 1 << q; } if (!mask || mask === 255) continue;
+    if (Math.abs(S[at(i, j, k)]) > cell * 4) continue; let mask = 0; for (let q = 0; q < 8; q++) { v[q] = S[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; if (v[q] < 0) mask |= 1 << q; } if (!mask || mask === 255) continue;
     let x = 0, y = 0, z = 0, m = 0; for (const [a, b] of E) if ((v[a] < 0) !== (v[b] < 0)) { const t = v[a] / (v[a] - v[b]); x += lerp(a & 1, b & 1, t); y += lerp(a >> 1 & 1, b >> 1 & 1, t); z += lerp(a >> 2, b >> 2, t); m++; }
     id[at(i, j, k)] = P.length / 3; whose.push(near.get(at(i - i % B, j - j % B, k - k % B)) ?? [parts, f]); P.push(o[0] + (i + x / m) * cell, o[1] + (j + y / m) * cell, o[2] + (k + z / m) * cell);
   }
   const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? I.push(a, c, b, a, d, c) : I.push(a, b, c, a, c, d); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const s = S[at(i, j, k)] < 0; if (s !== S[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
+    if (Math.abs(S[at(i, j, k)]) > cell * 4) continue; const s = S[at(i, j, k)] < 0; if (s !== S[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
     if (s !== S[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !s); if (s !== S[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !s);
   }
   const N = P.length / 3, pos = new Float32Array(P), nor = new Float32Array(N * 3), uv = new Float32Array(N * 2), col = new Float32Array(N * 3), hair = new Float32Array(N * 4), e = cell * .6, c = [0, 0, 0, 0], w = [0, 0, 0];

@@ -22,8 +22,8 @@ export function weather(mat, T, kind) {
         dNear = smoothstep(9., 1.5, length(vViewPosition)); diffuseColor.rgb *= mix(1., .55 + .9 * texture2D(gritC, vMapUv * ${GRIT[kind]}).r, .35 + .65 * dNear); // single grains only show from close by
         dSand = 0.;
         ${kind === 'wall' ? 'dSand = smoothstep(.62, 0., vAt.y - (dB.r - .45) * .9) * .85; if (vAt.y < -.5) dSand = 0.;' : ''}
-        ${kind === 'floor' ? 'dSand = smoothstep(.56, .72, dB.g + (1. - vWorn) * .2) * (1. - vWorn) * .7; diffuseColor.rgb *= 1. + vWorn * .16;' : ''}
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.56, .43, .28), dSand);`)
+        ${kind === 'floor' ? 'dSand = smoothstep(.56, .72, dB.g + (1. - vWorn) * .2) * (1. - vWorn) * .6; diffuseColor.rgb *= 1. + vWorn * .16;' : ''}
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .35, .235), dSand);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${kind === 'floor' ? 'roughnessFactor *= mix(1., .46 + dB.b * .24, vWorn);' : ''} roughnessFactor = mix(roughnessFactor, 1., dSand);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

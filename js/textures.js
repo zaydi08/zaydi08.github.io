@@ -117,7 +117,7 @@ function planks(size = 256) {
   const a = soft(size, 4), b = soft(size, 11, layered, .4);
   return surface(size, 1, 9, (i, x, y, o) => {
     const v = y / size, g = Math.sin((v * 22 + a[i] * 3.2) * Math.PI * 2) * .5 + .5, streak = grain[(y * 7 & 255) * 256 + ((x >> 4) & 255)], split = step01(.0, .05, Math.abs(((v * 3 + (a[i] - .5) * .25) % 1) - .5)), h = g * .35 + streak * .22 + b[i] * .3 + split * .3, t = .5 + h * .55;
-    o[0] = h; o[1] = 146 * t; o[2] = 98 * t; o[3] = 56 * t; o[4] = .8 + (1 - g) * .2; o[5] = .5 + .5 * split;
+    o[0] = h; o[1] = 146 * t; o[2] = 113 * t; o[3] = 78 * t; o[4] = .8 + (1 - g) * .2; o[5] = .5 + .5 * split;
   });
 }
 // Metal beaten by hand and rubbed by hands since. `green` is how far it has gone to verdigris.
