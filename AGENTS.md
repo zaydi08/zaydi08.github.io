@@ -3,14 +3,13 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-28 00:30 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2026-12-28 00:55 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline origin/main..origin/<branch>` for both branches below, and trust git over this file.
 
 ## What Zayd wants
 
 A quirky pyramid that visitors explore to learn about Zayd: a guided 3D tour, live at https://zaydi08.github.io.
-Two jobs are under way, each on its own branch. Graphics is finished and waiting to be merged; architecture is built and being
-lit and tested:
+Both jobs are finished on their branches and waiting for Zayd to say whether they go live:
 
 1. **Architecture.** In Zayd's words: "projects room should lead to tunnels that go up and down to find projects, and the
    treasury in the same way should contain fun facts, my interests etc, a room to shoot hoop quotes i like etc".
@@ -18,24 +17,29 @@ lit and tested:
 2. **Graphics.** As close to real life as the browser allows, not a cartoon. This replaced an earlier request for a
    "hyper realistic cartoon". It covers animals and props as well as stone, metal and light.
 
-A complete, working set of tunnels comes before extra polish.
-
 ## Where each job stands
 
 | | Architecture | Graphics |
 |---|---|---|
 | Branch | `claude/project-thread-i0vtuk` | `claude/project-thread-38c6n8` |
-| Last commit seen | `dbfabe6`, work in progress, includes all of graphics | `20272aa`, finished, open as [PR 5](https://github.com/zaydi08/zaydi08.github.io/pull/5) |
-| Site runs at that commit | Yes: its author reports every room and all 92 tunnel views load. Clicking through is not tested yet | Yes, tested by its author with software rendering |
+| Last commit seen | `dd518db`, finished, open as [PR 6](https://github.com/zaydi08/zaydi08.github.io/pull/6) | `20272aa`, finished, open as [PR 5](https://github.com/zaydi08/zaydi08.github.io/pull/5) |
+| Tested | Yes, by its author with software rendering | Yes, by its author with software rendering |
 
-`main` is at `c4552c3`, which is the live site. The architecture branch already has the graphics branch merged in, so merging it
-would put both live. **PR 5 goes to `main` first**, once Zayd gives the go-ahead. Do not merge architecture until its tests are done.
+`main` is at `c4552c3`, which is the live site. **PR 6 contains all of PR 5**, so merging PR 6 puts both live and PR 5 then needs no
+merge of its own. Neither is approved yet: Zayd has been asked, and an earlier OK covered only the first cinematic update.
+
+**Next steps for the whole site, in order:**
+
+1. Get Zayd's yes, then merge PR 6.
+2. Check the live site: direct links, every room, and that the first walk in no longer freezes.
+3. Measure frame rate on a computer with a graphics card and on a phone. Nobody has done that yet.
+4. Optional: give `js/den.js`, the new rooms and the tunnels a last pass on their looks. Graphics offered this.
 
 ### Architecture
 
 Done and live: the cinematic look, the first (flat) winding passages, and the fix for the freeze on the first walk in.
 
-On the branch at `dbfabe6`, built:
+Done on the branch, not live until PR 6 is merged:
 
 - `js/route.js`: the new plan. `ROOMS` lists every room and how far it moves (`at`: Flyover 6.4 m up, physics 6.4 m down,
   WikiPulse 9.6 m down, the court 9.6 m down). It also holds the camera points, the tunnels with their stairs and slopes, `DOORS`,
@@ -47,21 +51,15 @@ On the branch at `dbfabe6`, built:
   facts and the court. Hidden rooms appear on the map once they are found.
 - Graphics from `20272aa`, merged in.
 
-Next steps, in order:
-
-1. Finish the lighting of rooms seen through doorways, a calmer stone colour, and the camera on the stairs.
-2. Test every way through, the Next button, the map, direct links and the demos, on laptop and phone sizes. Next, the map and direct
-   links must still work for someone in a hurry.
-3. Update `README.md` for the new files and rooms, then open the pull request.
-4. Merge to `main` (Zayd has approved going live) and check the live site.
-5. Graphics then gives `js/den.js`, the new rooms and the tunnels their final look.
+Checked at 960x600 and 390x844: all 117 tunnel ways, the signs, Next and Back, the map, direct links, all demos, sound, reduced motion
+and the plain page. The site is 5.1 MB in total.
 
 Test tools and a full brief for helpers are in the project's shared folder, under `pyramid-tools` (`BRIEF2.md`, `look.js`,
 `serve.js`, `check/`). They are not in this repo.
 
 ### Graphics
 
-Done on the branch at `20272aa`, not live until PR 5 is merged:
+Done on the branch, not live until PR 5 or PR 6 is merged:
 
 - `js/sculpt.js`: turns blended lumps into a smooth skin and grows fur on it (`sculpt`, `limb`, `lump`, `both`, `pelt`, `furMaterial`).
 - Realistic cats and camel, and carved stone cats where they are statues.
@@ -69,12 +67,7 @@ Done on the branch at `20272aa`, not live until PR 5 is merged:
 - Sarcophagus with a human face, worn mine cart, timber and metal.
 - Limestone, aged paint, carved columns, warmer-white flames, natural light and a film-like tone.
 
-Next steps, in order:
-
-1. Merge PR 5 when Zayd says so, then check the live site.
-2. Measure frame rate on a machine with a graphics card and on a phone. That has not been done yet. Building the scene took about
-   1.8 seconds longer than before on a slow test machine. The site is 5.0 MB.
-3. Give the tunnels, the treasury's new rooms and `js/den.js` the same look. Agree the timing with architecture first.
+Building the scene took about 1.8 seconds longer than before on a slow test machine.
 
 ## Who owns which files
 
@@ -84,14 +77,14 @@ The two jobs agreed this so that they never edit the same lines.
   `index.html`, `css/`, `README.md`.
 - **Graphics:** `materials`, `textures`, `post`, `effects`, `shapes`, `cats`, `coffin`, `outdoors`, `more`, `quotes`, `stones`,
   `links`, `hover`, `well`, `sculpt`, and the looks inside `mine` and `work`. It also gets the looks in `den` and `play` once
-  the treasury split is on `main`.
+  PR 6 is on `main`.
 
 Agreed between them:
 
 - Graphics keeps every exported name and signature in its files, including the materials (`M.damp`, `M.dampTop`, `M.floor`,
   `M.stone`, `M.block`, `M.wood`, `M.wall`, `M.stars`) and the moods.
 - In the three project rooms, build in today's coordinates and add everything to that room's cell group, never to the scene.
-  Use `worldToLocal` and `localToWorld` with rays, the camera or `W.puffs`, because the rooms will move.
+  Use `worldToLocal` and `localToWorld` with rays, the camera or `W.puffs`, because the rooms have moved.
 - Cats keep `makeCat(M, mesh, scale)`, `moveCat` and `userData.head/eyes/ears/tip/torso`.
 - Cats are furry living animals by default, and `{ stone: true }` gives a carved basalt statue. `js/maze.js` strips the body off a cat that is not stone when it melts
   it, so keep the option on any cat you melt.
