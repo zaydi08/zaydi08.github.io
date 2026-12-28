@@ -37,7 +37,12 @@ export function buildMore(K) {
 
   // ---------- The camel, parked outside ----------
   function camel() {
-    const { g, body, neck, head, jaw, tail, rest, lod } = makeCamel(M, Math.min(innerWidth, innerHeight) < 600); g.position.set(9.4, Math.max(height(9.4, 11.6), height(10, 10.9)), 11.6); g.rotation.y = -.75; g.scale.setScalar(1.25); outside.add(g);
+    const { g, body, neck, head, jaw, tail, rest, lod } = makeCamel(M, Math.min(innerWidth, innerHeight) < 600); 
+    // It stands on the slope: leaning by as much as the sand falls from its hind feet to its front ones
+    const fore = height(9.31, 11.69), rear = height(10.11, 10.84), fall = (rear - fore) / 1.165; g.position.set(9.4, fore + fall * .125 - .012, 11.6); g.rotation.set(Math.atan(fall), -.75, 0, 'YXZ'); g.scale.setScalar(1.25); outside.add(g); g.updateMatrixWorld(true);
+    // The shade that gathers under its feet and belly, laid over the dune
+    const P = [], C = [], I = [], at = V(0, 0, 0); for (const [x, z, r, k] of [[.138, .1, .27, .62], [-.138, .1, .27, .62], [.137, -.83, .25, .62], [-.137, -.83, .25, .62], [0, -.36, 1, .38]]) { const s = P.length / 3; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 16; j++) { const a = j / 8 * Math.PI, q = r * i / 8; at.set(x + Math.cos(a) * q * .8, 0, z + Math.sin(a) * q); g.localToWorld(at); P.push(at.x, height(at.x, at.z) + .012, at.z); C.push(1, 1, 1, k * Math.min(1, 1.7 - i * .2125)); if (i < 8 && j < 16) { const n = s + i * 17 + j; I.push(n, n + 1, n + 17, n + 1, n + 18, n + 17); } } }
+    const shade = new THREE.BufferGeometry(); shade.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shade.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); shade.setIndex(I); outside.add(new THREE.Mesh(shade, new THREE.MeshBasicMaterial({ color: 0x140b06, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide })));
     // It chews, stops to think about it, chews again, and now and then looks round at whoever is standing there
     const to = V(0, 0, 0); let turn = 0, nod = 0; const pose = (t, dt, eye) => {
       const chew = Math.max(0, Math.min(1, Math.sin(t * .34) * 3 + 1.4)), c = t * 5.2, br = Math.sin(t * 1.15); jaw.position.set(Math.sin(c) * .011 * chew, rest.y - (Math.cos(c) * .5 + .5) * .004 * chew, rest.z); jaw.rotation.x = (Math.cos(c) * .5 + .5) * .1 * chew;
@@ -117,7 +122,7 @@ function coat(kind, shape) {
     const m = blotch(x, y, z), tuft = speck(x, y, z), ax = Math.abs(x), hz = z - POLL.z, hy = y - POLL.y; c[0] = SAND[0]; c[1] = SAND[1]; c[2] = SAND[2]; let long = .013;
     toward(c, PALE, .55 * step(.2, -.8, ny) * (kind === 'body' ? 1 : .5));
     if (kind === 'body') {
-      const s = z > .1 && y > .9 ? alongNeck(x, y, z) : 0, on = step(.05, .3, s), mane = on * step(.35, .85, Math.hypot(ny, nz)), hump = step(1.44, 1.62, y - m * .06) * step(.05, -.12, z), yoke = step(.3, .1, Math.hypot((y - 1.33) * .75, z - .0)) * step(1.0, 1.15, y), brisket = step(.0, .12, z) * step(.5, .9, nz - ny * .3) * step(.85, 1, y) * (1 - on);
+      const s = z > .1 && y > .9 ? alongNeck(x, y, z) : 0, on = step(.2, .55, s), mane = on * step(.35, .85, Math.hypot(ny, nz)), hump = step(1.44, 1.62, y - m * .06) * step(.05, -.12, z), yoke = step(.3, .1, Math.hypot((y - 1.33) * .75, z - .0)) * step(1.0, 1.15, y), brisket = step(.0, .12, z) * step(.5, .9, nz - ny * .3) * step(.85, 1, y) * (1 - on);
       const w = clamp(Math.max(mane * lerp(.6, .8, s), hump, yoke * .6, brisket * .6) * (.75 + m * .5)); toward(c, WOOL, w * .85); long = lerp(.013, .03, w); long = lerp(long, .012, step(.8, 1, s));
       if (y < .9) { const l = step(.95, .6, y); toward(c, DUST, l * .4); long = lerp(long, .007, l); }
       if (y < .87 && ax < .07) { toward(c, HIDE, .8); long = 0; } if (covered(x, y, z)) long = 0;
@@ -131,7 +136,7 @@ function coat(kind, shape) {
       if (hy > .07 && ax > .035 && hz < 0) { long = .0045; if (solid(x + Math.sign(x) * .012, y, z + .014) < .002) toward(c, HIDE, .45); }
     } else if (kind === 'jaw') { long = .005; toward(c, PALE, .4); if (ny > .45) { toward(c, HIDE, .95); long = 0; } if (hz > .25) { long = .002; toward(c, HIDE, .35 * step(.27, .31, hz)); } if (hz < .16 && ny < 0) { long = .016; toward(c, WOOL, .35); } }
     else { long = .006; const t = step(.98, .86, y); toward(c, WOOL, .3 + t * .6); long = lerp(long, .03, t); }
-    const dim = lerp(.35, 1, clamp(solid(x + nx * .07, y + ny * .07, z + nz * .07) / .06)) * lerp(.8, 1.16, m) * (kind === 'body' ? lerp(.76, 1.22, tuft) : lerp(.92, 1.08, tuft)); c[0] *= dim; c[1] *= dim; c[2] *= dim; c[3] = long * (kind === 'body' ? lerp(.6, 1.25, tuft) : 1); // wool sits in tufts
+    const dim = lerp(kind === 'body' ? .55 : .35, 1, clamp(solid(x + nx * .07, y + ny * .07, z + nz * .07) / .06)) * lerp(.8, 1.16, m) * (kind === 'body' ? lerp(.76, 1.22, tuft) : lerp(.92, 1.08, tuft)); c[0] *= dim; c[1] *= dim; c[2] *= dim; c[3] = long * (kind === 'body' ? lerp(.6, 1.25, tuft) : 1); // wool sits in tufts
   };
 }
 // Which joints move a point: [trunk, neck, head, jaw, tail]
@@ -209,7 +214,7 @@ export function makeCamel(M, low) {
   // Only the parts with hair on them get shells
   const hairy = new THREE.BufferGeometry(), I = hide.index.array, w = hide.attributes.hair, keep = []; for (const k in hide.attributes) hairy.setAttribute(k, hide.attributes[k]); for (let i = 0; i < I.length; i += 3) if (w.getW(I[i]) + w.getW(I[i + 1]) + w.getW(I[i + 2]) > .004) keep.push(I[i], I[i + 1], I[i + 2]); hairy.setIndex(keep);
   const shells = low ? 6 : 10, coats = pelt(hairy, shells); for (const k of ['skinIndex', 'skinWeight']) coats.setAttribute(k, hide.attributes[k]); const hairs = furMaterial({ thick: .005, lie: 1.25, gloss: .28, key: 'camel' }), grow = hairs.onBeforeCompile, fur = wear(coats, hairs, false);
-  hairs.onBeforeCompile = s => { grow(s); s.fragmentShader = s.fragmentShader.replace('vRoot/0.00500', 'vRoot/(vLong<.0062?.0023:.005)'); }; // the short hair of the face and legs is finer
+  hairs.onBeforeCompile = s => { grow(s); s.fragmentShader = s.fragmentShader.replace('vRoot/0.00500', 'vRoot/(vLong<.0062?.0023:.005)').replace('mix(mix(.72,1.3,id),1.,far*.7)', 'mix(mix(.72,1.3,id),mix(.74,1.26,hs(floor(q*vec3(.4,.3,.3)))),far)'); }; // the short hair of the face and legs is finer, and from further off locks of hair still show
   wear(tack(P), new THREE.MeshStandardMaterial({ ...weave(), vertexColors: true, roughness: .95, side: THREE.DoubleSide, normalScale: new THREE.Vector2(.5, .5) }), true);
   const wood = new THREE.Mesh(saddle(), M.wood); wood.castShadow = wood.receiveShadow = true; body.add(wood);
   const eyes = new THREE.Mesh(weld([-1, 1].map(s => put(new THREE.SphereGeometry(.0185, 24, 18), s * .0515, .036, .074))), new THREE.MeshPhysicalMaterial({ color: 0x1c0a04, roughness: .06, envMapIntensity: 1.6 })); head.add(eyes);
