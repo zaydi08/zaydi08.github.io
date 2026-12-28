@@ -70,6 +70,12 @@ export const MOODS = {
   tomb: M({ sky: 0x5a78c0, ground: 0x1c1a2a, fill: .24, fog: 0x050509, thick: .034, lamp: 0xff9040, lamps: .62, shade: 0x050e2a, env: .42 }),
   passages: M({ sky: 0x4c80c8, ground: 0x18222e, fill: .34, fog: 0x030609, thick: .085, lamp: 0xffa058, lamps: .2, shade: 0x06182e, env: .26 }),
   pool: M({ sky: 0x3c96d8, ground: 0x0e4a60, fill: .5, fog: 0x020b14, thick: .03, lamp: 0xffa055, lamps: .24, shade: 0x03243e, env: .5 }),
+  music: M({ sky: 0x9088c4, ground: 0x4a2c24, fill: .38, fog: 0x120a0c, lamp: 0xff9c54, lamps: .62, shade: 0x1a1036, env: .5 }),
+  math: M({ sky: 0x7f9fd0, ground: 0x443628, fill: .4, lamp: 0xffa662, lamps: .6, env: .5 }),
+  library: M({ sky: 0x6a88cc, ground: 0x4a3220, fill: .36, fog: 0x0d090a, lamp: 0xff9c4e, lamps: .62, shade: 0x0a1840, env: .46 }),
+  quotes: M({ sky: 0x6484c4, ground: 0x2a2422, fill: .3, fog: 0x07070c, thick: .026, lamp: 0xff9848, lamps: .62, shade: 0x07122e, env: .4 }),
+  facts: M({ sky: 0x8aa6d6, ground: 0x4c3c2e, fill: .42, lamp: 0xffa864, lamps: .55, env: .46 }),
+  court: M({ sky: 0x8caadc, ground: 0x4e4032, fill: .5, lamp: 0xffac6a, lamps: .8, light: 0xffeed4, env: .5 }),
 };
 const KEYS = { colors: ['sky', 'ground', 'fog', 'lamp', 'shade', 'light'], numbers: ['fill', 'thick', 'lamps', 'env', 'lift', 'bright', 'bloom'] };
 export function moodMixer() {

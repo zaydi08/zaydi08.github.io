@@ -34,12 +34,12 @@ export const place = (room, [x, y, z]) => { const [a, b, c] = ROOMS[room].at || 
 // Where the visitor stands in each of the treasury's rooms and what they look at, in the room's own building coordinates.
 // `tall` and `back` are for phones: where to look and where to stand instead.
 export const CHAMBERS = {
-  music:   { stand: [-36.9, 2.3, -40.6], look: [-47.5, 2.6, -40.6] },
-  math:    { stand: [-37, 2.3, -51.6], look: [-46.5, 2.6, -52.2] },
-  library: { stand: [-24.9, 2.4, -60.9], look: [-25, 2.7, -68.6] },
-  quotes:  { stand: [-34.4, 2.1, -69.6], look: [-45, 2.5, -69.5] },
-  facts:   { stand: [-9.2, 2, -71.6], look: [.4, 2.1, -72.6] },
-  court:   { stand: [-14, 2.2, -82.6], look: [-14, 2.7, -94.1] },
+  music:   { stand: [-38.5, 2.25, -40.5], look: [-47.5, 2.5, -40.5], back: [-36, 2.4, -40.5] },
+  math:    { stand: [-37.6, 2.3, -51.9], look: [-46.5, 2.45, -52.1], back: [-35.95, 2.4, -52.1] },
+  library: { stand: [-25.4, 2.35, -61], look: [-25.4, 2.45, -68.6], tall: [-26.05, 2.4, -68.6], back: [-26, 2.4, -60.3] },
+  quotes:  { stand: [-35.2, 2.1, -69.5], look: [-45, 2.45, -69.5], back: [-33.8, 2.2, -69.5] },
+  facts:   { stand: [-9.5, 2, -72.25], look: [.4, 2.05, -72.45], back: [-10.1, 2.1, -72.4] },
+  court:   { stand: [-14, 2.1, -83.7], look: [-14, 2.7, -94.1], back: [-14, 2.2, -83] },
 };
 
 // ---------- The camera's points ----------

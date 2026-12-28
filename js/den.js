@@ -8,7 +8,7 @@ import { euler, gasket, inscription } from './quotes.js';
 import { bevel, put, weld, moulding, patch, hang, calm } from './shapes.js';
 import { damp } from './effects.js';
 import { ROOMS, SIGNS, DOORS } from './route.js';
-import * as maze from './maze.js';
+import { FACTS, factTablet } from './maze.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -25,7 +25,7 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
   const now = { value: 0 }, G = (r, h, n = 24, r2 = r) => new THREE.CylinderGeometry(r, r2, h, n), o = new THREE.Object3D(), Y = V(0, 1, 0), many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.receiveShadow = true; return m; };
   const group = (x, y, z, turn = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = turn; inside.add(g); return g; };
   const zone = (w, h, d, x, y, z, label, act, parent) => { const m = mesh(new THREE.BoxGeometry(w, h, d), unseen(), x, y, z, parent); m.castShadow = false; return touch(m, label, act); };
-  const dark = M.wood.clone(); dark.color.set(0xf2cf98); // the same planks, oiled
+  const dark = M.wood.clone(); dark.color.set(0xd6cfa8); // the same planks, oiled
   // A cup turned on a lathe: a stepped foot, a knop on the stem, two engraved bands round the bowl and a rolled lip
   const bowl = t => .055 + .225 * Math.sin(Math.min(1, t) * 1.35) ** .8, turned = [[0, 0], [.19, 0], [.2, .012], [.2, .035], [.17, .05], [.16, .07], [.08, .1], [.05, .135], [.042, .17], [.06, .185], [.075, .205], [.06, .225], [.042, .24], [.05, .275]];
   for (let i = 0; i <= 30; i++) { const t = i / 30, band = (t > .34 && t < .4) || (t > .6 && t < .66) ? .012 : (t > .4 && t < .42) || (t > .58 && t < .6) || t > .66 && t < .68 ? -.004 : 0; turned.push([bowl(t) + band, .28 + t * .38]); }
@@ -37,10 +37,10 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
   const gold = walls('treasury');
   // What a heap is made of, seen from above: coins on coins. The top layer of it is real.
   const hoard = (() => {
-    const c = canvas(512), g = c.getContext('2d'), b = canvas(512), h = b.getContext('2d'); g.fillStyle = '#3d2207'; g.fillRect(0, 0, 512, 512); h.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 620; i++) { const x = rnd() * 512, y = rnd() * 512, r = 25 + rnd() * 4, sq = .55 + rnd() * .45, a = rnd() * PI, k = i / 620, l = 38 + rnd() * 20 + k * 12, z = 60 + k * 150 + rnd() * 30 | 0;
+    const c = canvas(512), g = c.getContext('2d'), b = canvas(512), h = b.getContext('2d'); g.fillStyle = '#7a4d12'; g.fillRect(0, 0, 512, 512); h.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 620; i++) { const x = rnd() * 512, y = rnd() * 512, r = 25 + rnd() * 4, sq = .55 + rnd() * .45, a = rnd() * PI, k = i / 620, l = 50 + rnd() * 16 + k * 14, z = 60 + k * 150 + rnd() * 30 | 0;
       for (const dx of x < 30 ? [0, 512] : x > 482 ? [0, -512] : [0]) for (const dy of y < 30 ? [0, 512] : y > 482 ? [0, -512] : [0]) for (const [q, base, rim, w] of [[g, `hsl(${36 + rnd() * 8} 74% ${l}%)`, `hsl(34 80% ${l * .55}%)`, 3], [h, `rgb(${z},${z},${z})`, `rgb(${z + 24},${z + 24},${z + 24})`, 5]]) { q.beginPath(); q.ellipse(x + dx, y + dy, r, r * sq, a, 0, 7); q.fillStyle = base; q.fill(); q.lineWidth = w; q.strokeStyle = rim; q.stroke(); } }
-    const m = polish.clone(); m.map = texture(c); m.bumpMap = texture(b, { color: false }); m.bumpScale = 5; m.normalMap = null; m.color.setRGB(1, 1, 1); return m;
+    const m = polish.clone(); m.map = texture(c); m.bumpMap = texture(b, { color: false }); m.bumpScale = 3; m.normalMap = null; m.color.setRGB(1, 1, 1); return m;
   })();
   const flatCoin = G(.05, .011, 10), coins = [], gems = [], loot = [], mounds = [];
   // Loose metal settles at one slope, with a long skirt, and leans on whatever wall is in its way
@@ -53,32 +53,32 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
     const lay = (list, count, far, jitter, lift) => { for (let i = 0; i < count; i++) { const a = rnd() * 6.283, d = reach(a) * far * Math.sqrt(rnd()), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (px < room.w + .07 || px > room.e - .07 || pz < room.n + .07 || pz > room.s - .07) continue; const y = top(px, pz), on = y > .02; list.push([px, y + lift + (on ? rnd() * .02 : 0), pz, on ? (top(px - .05, pz) - top(px + .05, pz)) * 10 + (rnd() - .5) * jitter : (rnd() - .5) * .05, on ? (top(px, pz - .05) - top(px, pz + .05)) * 10 + (rnd() - .5) * jitter : (rnd() - .5) * .05]); } };
     lay(coins, n, 1.22, 1.1, .008); lay(gems, R * 5, .95, 2, .03); return top;
   }
-  const nw = heap(-18.7, -44.9, 2.3, 1.25), sw = heap(-18.5, -35.9, 2.25, 1.05); heap(-8.75, -45.3, .8, .36); heap(-13.2, -34.9, .9, .36);
+  const nw = heap(-18.5, -44.7, 2.55, 1.85), sw = heap(-18.3, -36, 2.45, 1.45); heap(-16.5, -45.5, 1.25, .75); heap(-10.3, -45.35, 1.5, .62); heap(-13.2, -34.9, 1, .42); heap(-15.6, -34.9, 1.2, .5);
   const onto = (top, x, z, sink, g, ...turn) => loot.push(put(g, x, top(x, z) - sink, z, ...turn));
   onto(nw, -18.2, -44.1, .1, cup(20), .3, 1, .55, 1); onto(nw, -17.3, -44.9, .1, cup(16), 1.2, .4, .5, .85); onto(nw, -18.9, -43.4, -.02, new THREE.TorusGeometry(.2, .026, 10, 36), 1.15, 0, .3); onto(nw, -17.6, -43.8, -.03, put(G(.3, .02, 32, .25), 0), .5, 0, -.45); onto(nw, -19.3, -44.4, -.02, new THREE.SphereGeometry(.13, 20, 14));
   onto(sw, -17.9, -36.8, .1, cup(20), -.4, 2, -.5, 1); onto(sw, -18.9, -37, -.03, put(G(.34, .02, 32, .28), 0), .55, 0, .25); onto(sw, -17.1, -36, -.02, new THREE.TorusGeometry(.17, .024, 10, 32), 1.2, 0, -.3); onto(sw, -19.2, -36.3, .08, cup(16), .9, 0, .7, .9);
-  // Two slim obelisks sheathed in gold, half buried
+  // Two slim obelisks with gold tips, half buried
   const needle = h => { const g = new THREE.CylinderGeometry(.17, .24, h, 4, 1).rotateY(PI / 4), tip = new THREE.CylinderGeometry(.001, .17, .3, 4, 1).rotateY(PI / 4); return [put(g, 0, h / 2), put(tip, 0, h + .15)].map(q => q.toNonIndexed()).map(q => { q.computeVertexNormals(); return q; }); };
-  mesh(weld([needle(2.75).map(g => put(g, -19.45, 0, -45.45, 0, .1, .03)), needle(2.3).map(g => put(g, -19.4, 0, -35.2, .04, -.15, .05))]), M.gold);
+  { const two = [needle(3.1).map(g => put(g, -19.35, 0, -45.35, 0, .1, .03)), needle(2.6).map(g => put(g, -19.3, 0, -35.25, .04, -.15, .05))]; mesh(weld(two.map(n => n[0])), M.basalt); mesh(weld(two.map(n => n[1])), polish); }
   // Chests: planks, straps and a rounded lid. The open ones are full.
   const planks = [], straps = [];
-  for (const [x, z, a, open] of [[-15.4, -35.25, PI + .12, 1], [-11.4, -35.2, PI - .1, 0], [-17, -45.35, .1, 0], [-15.95, -37, PI + .75, 1]]) {
-    if (x > -16.5 && z < -45) continue; const w = 1.15, h = .52, d = .68, into = (list, g) => list.push(put(g, x, 0, z, 0, a)), lean = open ? -1.85 : -.0, lid = g => put(put(g, 0, 0, d / 2), 0, h, -d / 2, lean);
-    for (const g of [put(bevel(w, .05, d, .012), 0, .06), put(bevel(w, h - .06, .05, .012), 0, h / 2 + .03, d / 2 - .025), put(bevel(w, h - .06, .05, .012), 0, h / 2 + .03, -d / 2 + .025), ...[-1, 1].map(s => put(bevel(.05, h - .06, d - .06, .012), s * (w / 2 - .025), h / 2 + .03)), lid(new THREE.CylinderGeometry(d / 2, d / 2, w, 18, 1, false, 0, PI).rotateZ(PI / 2).rotateX(PI / 2 * 0).rotateY(0)), lid(put(bevel(w - .01, .03, d - .02, .01), 0, .015))]) into(planks, g);
+  for (const [x, z, a, open] of [[-15, -35.55, PI + .14, 1], [-11.4, -35.1, PI - .1, 0], [-16.7, -44.35, .5, 1]]) {
+    const w = 1.15, h = .52, d = .68, into = (list, g) => list.push(put(g, x, 0, z, 0, a)), lean = open ? -1.75 : 0, lid = g => put(put(g, 0, 0, d / 2), 0, h, -d / 2, lean);
+    for (const g of [put(bevel(w, .05, d, .012), 0, .06), put(bevel(w, h - .06, .05, .012), 0, h / 2 + .03, d / 2 - .025), put(bevel(w, h - .06, .05, .012), 0, h / 2 + .03, -d / 2 + .025), ...[-1, 1].map(s => put(bevel(.05, h - .06, d - .06, .012), s * (w / 2 - .025), h / 2 + .03)), lid(new THREE.CylinderGeometry(d / 2, d / 2, w, 18, 1, false, 0, PI).rotateZ(PI / 2)), lid(put(bevel(w - .01, .03, d - .02, .01), 0, .015))]) into(planks, g);
     for (const s of [-.42, 0, .42]) { into(straps, put(bevel(.07, h, .02, .006), s, h / 2 + .03, d / 2 + .005)); into(straps, lid(new THREE.CylinderGeometry(d / 2 + .012, d / 2 + .012, .07, 18, 1, false, 0, PI).rotateZ(PI / 2).translate(s, 0, 0))); }
     into(straps, put(bevel(.16, .17, .035, .01), 0, h - .06, d / 2 + .015)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) into(straps, put(bevel(.09, .09, .09, .015), sx * (w / 2 - .03), .045, sz * (d / 2 - .03)));
     if (open) { const c = Math.cos(a), s = Math.sin(a), box = { w: x - .62, e: x + .62, n: z - .62, s: z + .62 }; mounds.push(put(new THREE.SphereGeometry(.5, 24, 10, 0, 6.283, 0, 1.2), x, h - .24, z, 0, a, 0, 1.02, .66, .58)); for (let i = 0; i < 46; i++) { const u = (rnd() - .5) * .96, v = (rnd() - .5) * .52, y = h - .24 + .33 * Math.sqrt(Math.max(.05, 1 - (u / .51) ** 2 - (v / .29) ** 2)); coins.push([x + u * c + v * s, y + .01, z - u * s + v * c, u * 1.1 + (rnd() - .5) * .8, v * 1.1 + (rnd() - .5) * .8]); } }
   }
   mesh(weld(planks), dark); mesh(weld(straps), M.bronze);
   mesh(weld(mounds), hoard); mesh(weld(loot), polish);
-  const coin = many(flatCoin, polish, coins.length), lean = V(0, 0, 0); coins.forEach(([x, y, z, a, b], i) => { o.position.set(x, y, z); o.quaternion.setFromUnitVectors(Y, lean.set(a, 1, b).normalize()); o.scale.set(1, 1, 1); o.updateMatrix(); coin.setMatrixAt(i, o.matrix); coin.setColorAt(i, tint.setHSL(.1 + rnd() * .025, .5, .62 + rnd() * .3)); }); inside.add(coin);
+  const coin = many(flatCoin, polish, coins.length), lean = V(0, 0, 0); coins.forEach(([x, y, z, a, b], i) => { o.position.set(x, y, z); o.quaternion.setFromUnitVectors(Y, lean.set(a, 1, b).normalize()); o.scale.set(1, 1, 1); o.updateMatrix(); coin.setMatrixAt(i, o.matrix); coin.setColorAt(i, tint.setHSL(.1 + rnd() * .03, .6, .78 + rnd() * .22)); }); inside.add(coin);
   const gem = many(new THREE.OctahedronGeometry(.055, 0), std({ roughness: .06, metalness: .1, flatShading: true, emissive: 0x181818 }), gems.length), hues = [0xd81f2a, 0x1f63e0, 0x14a878, 0x8a2fd0].map(c => new THREE.Color(c));
   gems.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); o.scale.setScalar(.7 + rnd() * .7); o.updateMatrix(); gem.setMatrixAt(i, o.matrix); gem.setColorAt(i, hues[i % 4]); }); inside.add(gem);
   // Vessels, stood where there was room
   const lathe = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 28), jar = () => lathe([[0, 0], [.13, 0], [.15, .02], [.13, .05], [.24, .3], [.29, .55], [.25, .78], [.13, .92], [.1, 1.02], [.11, 1.12], [.17, 1.17], [.16, 1.19], [.09, 1.12]]), ears = () => [-1, 1].map(s => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * .11, 1.08, 0), V(s * .24, 1.1, 0), V(s * .31, .95, 0), V(s * .25, .77, 0)]), 14, .022, 7)), squat = () => lathe([[0, 0], [.16, 0], [.3, .14], [.34, .3], [.28, .44], [.18, .5], [.22, .56], [.2, .56], [.14, .49]]);
-  mesh(weld([put([jar(), ears()].flat().reduce((a, g) => (a.push(g), a), []) && weld([jar(), ears()]), -12.35 + .1, 0, -45.35, 0, .4, 0, .95), put(squat(), -16.35, 0, -42.95 - 2, 0, 0, 0, .9)]), M.gold);
-  mesh(weld([put(weld([jar(), ears()]), -9.1, 0, -35.15, 0, .5, 0, 1.15), put(squat(), -19.45, 0, -38.45, 0, 0, 0, 1.1), put(squat(), -12.7, 0, -35.5)]), M.lapis);
-  mesh(weld([put(weld([jar(), ears()]), -9.8, 0, -35.05, 0, 1.4, 0, .9), put(jar(), -19.6, 0, -42.35, 0, 0, 0, 1.05), put(squat(), -14.1, 0, -35.2, 0, 0, 0, .8)]), M.red);
+  mesh(weld([put(weld([jar(), ears()]), -12.3, 0, -45.45, 0, .4, 0, .95), put(squat(), -15.95, 0, -45.4, 0, 0, 0, .9)]), M.gold);
+  mesh(weld([put(weld([jar(), ears()]), -9.1, 0, -35.15, 0, .5, 0, 1.15), put(squat(), -19.45, 0, -38.45, 0, 0, 0, 1.1), put(squat(), -8.6, 0, -45.35)]), M.lapis);
+  mesh(weld([put(weld([jar(), ears()]), -9.8, 0, -35.05, 0, 1.4, 0, .9), put(jar(), -19.62, 0, -42.45, 0, 0, 0, 1.05), put(squat(), -12.1, 0, -35.35, 0, 0, 0, .8)]), M.red);
   // The key: which sign means which room, and which door goes up or down to it
   { const names = Object.fromEntries(DOORS.map(d => [d.stop, d.name])), of = up => Object.keys(SIGNS).filter(k => ROOMS[k]?.at && ROOMS[k].at[1] > 0 === up && names[k] && k !== 'physics' && k !== 'wikipulse' && k !== 'flyover'), w = 2.55, h = 3.3;
     const map = mural(900, 1165, (g, W) => {
@@ -89,7 +89,7 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
       }
     }, .1);
     decal(map, w, h, -10.75, 2.35, gold.n + .03, 'n', undefined, lit(map, .3)); mesh(moulding(w, h, PLAIN), M.stone, -10.75, 2.35, gold.n + .01); }
-  for (const [x, z, s] of [[-16.6, gold.n, 'n'], [-15.1, gold.s, 's'], [-10.2, gold.s, 's'], [gold.w, -38.3, 'w'], [gold.w, -43.1, 'w']]) torch(x, 3, z, s, 1); brazier(-12.15 + 3.6, -43.7, .95, inside, 1.2);
+  for (const [x, z, s] of [[-16.6, gold.n, 'n'], [-15.1, gold.s, 's'], [-10.2, gold.s, 's'], [gold.w, -38.3, 'w'], [gold.w, -43.1, 'w']]) torch(x, 3, z, s, 1); brazier(-8.6, -43.6, .95, inside, 1.2);
 
   // ---------- Music: four albums, each with its record ----------
   const mus = walls('music');
@@ -109,33 +109,34 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
   // An arched harp, drums and a stone bench to listen from
   { const neck = new THREE.CatmullRomCurve3([V(-.5, .2, 0), V(-.62, .55, 0), V(-.6, 1.05, 0), V(-.4, 1.5, 0), V(-.05, 1.78, 0)]), body = [put(new THREE.SphereGeometry(.5, 28, 16), .02, .24, 0, 0, 0, .1, 1.25, .34, .42), new THREE.TubeGeometry(neck, 30, .042, 10), put(new THREE.SphereGeometry(.075, 16, 12), -.05, 1.8, 0), put(bevel(1.25, .035, .06, .01), .06, .42, 0, 0, 0, .1), ...[-1, 1].map(s => put(bevel(.05, .34, .05, .01), s * .3 + .05, .1, 0, .25 * s))];
     const strings = Array.from({ length: 11 }, (_, i) => { const t = i / 10, a = neck.getPoint(.3 + t * .66), b = V(-.36 + t * .92, .4 + t * .09, 0), q = b.clone().sub(a), l = q.length(); return put(new THREE.CylinderGeometry(.0045, .0045, l, 4), ...a.add(b).multiplyScalar(.5).toArray(), 0, 0, Math.atan2(-q.x, q.y)); });
-    const h = group(-43.4, 0, mus.n + .75, .5); mesh(weld(body), dark, 0, 0, 0, h); mesh(weld(strings), std({ color: 0xe9d9b0, roughness: .6 }), 0, 0, 0, h).castShadow = false; h.scale.setScalar(1.1);
-    const hide = std({ color: 0xd9c39a, roughness: .85 }), shell = [], skins = [], ropes = []; for (const [x, z, r, t] of [[-43.6, mus.s - .75, .36, .8], [-42.7, mus.s - .6, .27, .58]]) { shell.push(put(lathe([[0, 0], [r * .86, 0], [r, t * .3], [r * 1.05, t * .5], [r, t * .72], [r * .9, t], [0, t]]), x, 0, z)); skins.push(put(G(r * .93, .02, 28), x, t + .005, z), put(new THREE.TorusGeometry(r * .92, .02, 8, 28), x, t - .03, z, PI / 2)); for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * 6.283, s = i % 2 ? 1 : -1; ropes.push(put(G(.008, t * .95, 5), x + Math.cos(a) * r * 1.03, t * .5, z + Math.sin(a) * r * 1.03, 0, -a, 0).applyMatrix4(new THREE.Matrix4())); } }
+    const h = group(-45.35, 0, mus.n + .8, .45); mesh(weld(body), dark, 0, 0, 0, h); mesh(weld(strings), std({ color: 0xe9d9b0, roughness: .6 }), 0, 0, 0, h).castShadow = false; h.scale.setScalar(1.1);
+    const hide = std({ color: 0xd9c39a, roughness: .85 }), shell = [], skins = [], ropes = []; for (const [x, z, r, t] of [[-45.7, mus.s - .8, .36, .8], [-44.75, mus.s - .6, .27, .58]]) { shell.push(put(lathe([[0, 0], [r * .86, 0], [r, t * .3], [r * 1.05, t * .5], [r, t * .72], [r * .9, t], [0, t]]), x, 0, z)); skins.push(put(G(r * .93, .02, 28), x, t + .005, z), put(new THREE.TorusGeometry(r * .92, .02, 8, 28), x, t - .03, z, PI / 2)); for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * 6.283, s = i % 2 ? 1 : -1; ropes.push(put(G(.008, t * .95, 5), x + Math.cos(a) * r * 1.03, t * .5, z + Math.sin(a) * r * 1.03, 0, -a, 0).applyMatrix4(new THREE.Matrix4())); } }
     mesh(weld(shell), M.red); mesh(weld(skins), hide); mesh(weld(ropes), hide);
     mesh(weld([put(bevel(.55, .13, 2.9, .035), -41.6, .42, mus.z), [-1, 1].map(s => put(bevel(.44, .36, .4, .03), -41.6, .18, mus.z + s * 1.05))]), M.stone); }
-  for (const s of [-1, 1]) { const side = s < 0 ? 'n' : 's', z = s < 0 ? mus.n : mus.s; torch(-45.9, 3, z, side, 1); torch(-41, 3, z, side, .9); } torch(mus.e, 2.8, -43.6, 'e', .7); torch(mus.e, 2.8, -37.4, 'e', .7);
+  for (const s of [-1, 1]) { const side = s < 0 ? 'n' : 's', z = s < 0 ? mus.n : mus.s; torch(-44.3, 3.1, z, side, 1); torch(-40, 3.1, z, side, .9); } torch(mus.e, 2.8, -43.6, 'e', .7); torch(mus.e, 2.8, -37.4, 'e', .7);
 
   // ---------- Math: two trophies, the figures carved over them, and Hilbert between them ----------
-  const mat = walls('math'), hilbert = quote(['We must know.', 'We will know.'], 'David Hilbert', 3.7, 2, mat.w + .005, 3.2, mat.z, 'w');
-  for (const [z, art, big, small, n, id] of [[mat.z + 3.45, euler, 'USAMO', 'Bronze medalist', 1, 'usamo'], [mat.z - 3.45, gasket, 'AIME', 'Qualified three times', 3, 'aime']]) {
+  const mat = walls('math'), hilbert = quote(['We must know.', 'We will know.'], 'David Hilbert', 3.2, 1.73, mat.w + .005, 3.3, mat.z, 'w');
+  for (const [z, art, big, small, n, id] of [[mat.z + 3, euler, 'USAMO', 'Bronze medalist', 1, 'usamo'], [mat.z - 3, gasket, 'AIME', 'Qualified three times', 3, 'aime']]) {
     const w = 2.5, g = group(mat.w + 1.1, 0, z, PI / 2);
     mesh(weld([put(bevel(w + .3, .12, 1.2, .02), 0, .06), put(bevel(w + .18, .09, 1.08, .025), 0, .165)]), M.stone, 0, 0, 0, g); mesh(bevel(w, .74, .9, .02), M.lapis, 0, .57, 0, g);
     const cups = new THREE.Group(), at = i => [(i - (n - 1) / 2) * .8, 1.03, .02], k = n > 1 ? 1.1 : 1.35; g.add(cups);
     const trim = [put(bevel(w + .1, .05, 1, .018), 0, 1), put(bevel(w + .05, .03, .95, .01), 0, .955), put(bevel(w + .05, .035, .95, .012), 0, .225), put(moulding(2.12, .6, [[.05, 0], [.05, .02], [.03, .032], [.01, .02], [0, .004]]), 0, .585, .45)];
+    mesh(weld(trim), M.gold, 0, 0, 0, g); mesh(weld(Array.from({ length: n }, (_, i) => put(cup(), ...at(i), 0, .5, 0, k))), polish, 0, 0, 0, cups); mesh(weld(Array.from({ length: n }, (_, i) => put(bevel(.4, .1, .4, .02), at(i)[0], 1.03 + .05 * k, .02, 0, 0, 0, k))), M.basalt, 0, 0, 0, cups);
     const plaque = sign(big, { w: 1000, h: 280, size: 150, color: '#ffd98a', sub: small }); decal(plaque, 2.1, .588, 0, .585, .456, 0, g, { emissive: 0xffffff, emissiveMap: plaque, emissiveIntensity: .7 });
     carve(art(2.35), 2.35, 2.35, mat.w + .005, 3.15, z, 'w');
     const h = mesh(new THREE.BoxGeometry(w + .2, 4.3, 1.1), unseen(), 0, 2.15, 0, g); h.castShadow = false; touch(h, big, id).userData.of = [cups];
   }
   // The five regular solids on a low altar, and a mason's tools against the wall
-  mesh(weld([put(bevel(.95, .16, 3.5, .03), mat.w + .65, .08, mat.z), put(bevel(.7, .62, 3.1, .03), mat.w + .6, .47, mat.z), put(bevel(.86, .12, 3.3, .035), mat.w + .62, .84, mat.z)]), M.stone);
+  mesh(weld([put(bevel(.95, .16, 2.7, .03), mat.w + .65, .08, mat.z), put(bevel(.7, .62, 2.4, .03), mat.w + .6, .47, mat.z), put(bevel(.86, .12, 2.55, .035), mat.w + .62, .84, mat.z)]), M.stone);
   [[new THREE.TetrahedronGeometry(.24), M.red, .08, Math.atan(Math.SQRT2)], [new THREE.BoxGeometry(.29, .29, .29), M.lapis, .145], [new THREE.OctahedronGeometry(.24), M.bronze, .1387], [new THREE.DodecahedronGeometry(.22), M.basalt, .175], [new THREE.IcosahedronGeometry(.22), M.gold, .175]].forEach(([g, m, y], i) => {
     // Turned so that it rests on a face, as the real thing would
     const p = g.attributes.position, n = V(0, 0, 0), A = V(0, 0, 0).fromBufferAttribute(p, 0), B = V(0, 0, 0).fromBufferAttribute(p, 1), C = V(0, 0, 0).fromBufferAttribute(p, 2); if (i !== 1) { n.copy(B).sub(A).cross(C.sub(A)).normalize(); y = Math.abs(n.dot(A)); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(n, V(0, -1, 0))); } g.rotateY(i * 1.3 + .4);
-    mesh(g, m, mat.w + .62, .9 + y, mat.z + (2 - i) * .62);
+    mesh(g, m, mat.w + .62, .9 + y, mat.z + (2 - i) * .49);
   });
   { const rod = l => bevel(.05, l, .05, .008), level = [put(bevel(.07, 1.5, .05, .01), -.36, .7, 0, 0, 0, -.5), put(bevel(.07, 1.5, .05, .01), .36, .7, 0, 0, 0, .5), put(bevel(.85, .07, .05, .01), 0, .55)], a = group(-42.6, 0, mat.n + .34); a.rotation.x = -.16; mesh(weld([level, put(rod(1.9), 1.15, .94, 0, 0, 0, .1), put(rod(1.7), 1.35, .84, 0, 0, 0, .06), put(rod(2.1), 1.52, 1.04, 0, 0, 0, -.03)]), dark, 0, 0, 0, a); mesh(weld([put(G(.004, .75, 4), 0, .98, .04), put(new THREE.ConeGeometry(.035, .1, 12), 0, .56, .04, PI)]), M.bronze, 0, 0, 0, a);
     const coil = Array.from({ length: 5 }, (_, i) => put(new THREE.TorusGeometry(.25 - (i % 2) * .02, .022, 7, 30), -39.9 + (i % 3) * .012, .025 + i * .038, mat.s - .7, PI / 2)); mesh(weld(coil), std({ color: 0xa5854f, roughness: .95 })); mesh(weld([0, .16, .32].map((x, i) => put(G(.035, .5, 8), -41.2 + x, .035 + (i === 1 ? .0 : 0), mat.s - .55 - i * .07, PI / 2, 0, .2 + i * .1))), M.wood); }
-  for (const s of [-1, 1]) { const side = s < 0 ? 'n' : 's', z = s < 0 ? mat.n : mat.s; torch(-45, 3, z, side, 1); torch(-40.2, 3, z, side, .9); } for (const s of [-1, 1]) torch(mat.w, 2.35, mat.z + s * 1.97, 'w', .7); torch(mat.e, 2.8, -54.4, 'e', .7);
+  for (const s of [-1, 1]) { const side = s < 0 ? 'n' : 's', z = s < 0 ? mat.n : mat.s; torch(-45, 3, z, side, 1); torch(-40.2, 3, z, side, .9); } for (const s of [-1, 1]) torch(mat.w, 3, mat.z + s * 4.75, 'w', .7); torch(mat.e, 2.8, -54.4, 'e', .7);
 
   // ---------- Books: an old library ----------
   const lib = walls('library'), shelfX = -26.05, shelfZ = lib.n; let wit;
@@ -145,9 +146,9 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
   // A case stands in its own group with the wall behind it at 0 and its front toward -z
   const caseOf = (g, wide, tall, shelves, uprights, deep = .62) => { mesh(bevel(wide, tall - .15, .06, .01), backing, 0, tall / 2, -.03, g); mesh(weld([put(bevel(wide + .24, .2, deep + .16, .03), 0, .1, -deep / 2 - .06), put(bevel(wide + .28, .1, deep + .2, .025), 0, tall, -deep / 2 - .08), put(bevel(wide + .12, .09, deep + .1, .03), 0, tall - .09, -deep / 2 - .04), shelves.map(([y, a = -wide / 2, b = wide / 2]) => put(bevel(b - a, .06, deep, .012), (a + b) / 2, y, -deep / 2)), uprights.map(x => put(bevel(.11, tall - .2, deep + .04, .02), x, tall / 2 + .05, -deep / 2 - .02))]), dark, 0, 0, 0, g); };
   const backing = Object.assign(M.wood.clone(), { color: new THREE.Color(0x8a6a4a) }), A = group(shelfX, 0, shelfZ, PI);
-  caseOf(A, 9.1, 3.42, [[1.17], [2.28, -4.55, -3.12], [2.28, 3.12, 4.55]], [-4.5, -3.12, 3.12, 4.5]);
-  mesh(weld([put(bevel(6.1, .02, .02, .006), 0, 1.19, -.63), [-1, 1].flatMap(s => [.4, 3.1].map(y => put(new THREE.SphereGeometry(.035, 14, 10), s * 4.5, y, -.67)))]), M.gold, 0, 0, 0, A);
-  row(A, -4.42, -3.2, .22, .88); row(A, -3.04, 3.04, .22, .88); row(A, 3.2, 4.42, .22, .88); for (const s of [-1, 1]) for (const y of [1.21, 2.32]) row(A, s < 0 ? -4.42 : 3.2, s < 0 ? -3.2 : 4.42, y, .98);
+  caseOf(A, 9.1, 4.4, [[1.17], [3.27], [2.25, -4.55, -3.12], [2.25, 3.12, 4.55]], [-4.5, -3.12, 3.12, 4.5]);
+  mesh(weld([put(bevel(6.1, .02, .02, .006), 0, 1.19, -.63), [-1, 1].flatMap(s => [.4, 4.05].map(y => put(new THREE.SphereGeometry(.035, 14, 10), s * 4.5, y, -.67)))]), M.gold, 0, 0, 0, A);
+  row(A, -4.42, -3.2, .22, .88); row(A, -3.04, 3.04, .22, .88); row(A, 3.2, 4.42, .22, .88); for (const s of [-1, 1]) for (const y of [1.21, 2.29]) row(A, s < 0 ? -4.42 : 3.2, s < 0 ? -3.2 : 4.42, y, .95); row(A, -4.42, -3.2, 3.31, .9); row(A, -3.04, 3.04, 3.31, .9); row(A, 3.2, 4.42, 3.31, .9);
   const pages = std({ color: 0xe6d3a4, roughness: .9 }), binding = [0x5a1a16, 0x9c1f16, 0x1c1714, 0x39597c], tallBook = 1.8; let edge = 3.04; // four real books standing face out
   BOOKS.forEach((B, i) => { const h = tallBook, x = 2.28 - i * 1.52, w = h * B.wide, m = load(B.img), g = new THREE.Group(); g.position.set(x, 1.2 + h / 2 + .03, -.47); g.rotation.x = -.05; A.add(g); mesh(bevel(w - .03, h - .05, .12, .01), pages, 0, 0, 0, g); const c = std({ color: binding[i], roughness: .6 });
     row(A, x + w / 2 + .05, edge, 1.21, 1.62); edge = x - w / 2 - .05; if (i === 3) row(A, -3.04, edge, 1.21, 1.62);
@@ -162,7 +163,7 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
     const list = []; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const n = rnd() < .13 ? 0 : 1 + (rnd() * 5 | 0); [[-.085, 0], [.075, 0], [0, .12], [-.12, .13], [.12, .125]].slice(0, n).forEach(([x, y]) => list.push([-wide / 2 + (i + .5) * cw + x, .275 + j * ch + y + .055, -.29 - rnd() * .12, .85 + rnd() * .3])); }
     const roll = many(G(.058, .46, 12).rotateX(PI / 2), std({ map: texture(c, { repeat: false }), roughness: .95 }), list.length); list.forEach(([x, y, z, s], i) => { o.position.set(x, y, z); o.rotation.set((rnd() - .5) * .08, (rnd() - .5) * .12, rnd() * 6); o.scale.set(s, s, 1); o.updateMatrix(); roll.setMatrixAt(i, o.matrix); roll.setColorAt(i, tint.setHSL(.1 + rnd() * .02, .3, .55 + rnd() * .4)); }); g.add(roll); }
   // A reading table with a book left open by its lamp, a stool, and a ladder for the top shelf
-  { const g = group(-21.7, 0, -64.6, -.22); mesh(weld([put(bevel(1.75, .07, .9, .02), 0, .78), [-1, 1].flatMap(s => [put(bevel(.09, .74, .09, .015), s * .74, .37, .33), put(bevel(.09, .74, .09, .015), s * .74, .37, -.33), put(bevel(.05, .07, .66, .012), s * .74, .2)]), put(bevel(1.4, .06, .05, .012), 0, .2), put(bevel(.44, .06, .4, .02), -.15, .46, .85, 0, .3), [-1, 1].flatMap(a => [-1, 1].map(b => put(bevel(.05, .44, .05, .01), -.15 + a * .16, .22, .85 + b * .14, 0, .3))), [-1, 1].map(s => put(bevel(.065, 3.35, .075, .012), -1.15 + s * .22 - g.position.x * 0, 1.62, -2.95, -.2, 0, 0)), Array.from({ length: 9 }, (_, i) => put(G(.02, .44, 8), -1.15, .3 + i * .335, -2.95 + (.3 + i * .335 - 1.62) * -.2, 0, 0, PI / 2))]), dark, 0, 0, 0, g);
+  { const g = group(-21.7, 0, -64.6, -.22); mesh(weld([put(bevel(1.75, .07, .9, .02), 0, .78), [-1, 1].flatMap(s => [put(bevel(.09, .74, .09, .015), s * .74, .37, .33), put(bevel(.09, .74, .09, .015), s * .74, .37, -.33), put(bevel(.05, .07, .66, .012), s * .74, .2)]), put(bevel(1.4, .06, .05, .012), 0, .2), put(bevel(.44, .06, .4, .02), -.15, .46, .85, 0, .3), [-1, 1].flatMap(a => [-1, 1].map(b => put(bevel(.05, .44, .05, .01), -.15 + a * .16, .22, .85 + b * .14, 0, .3))), [-1, 1].map(s => put(bevel(.065, 4.1, .075, .012), -1.15 + s * .22, 2, -2.85, -.2)), Array.from({ length: 11 }, (_, i) => put(G(.02, .44, 8), -1.15, .3 + i * .335, -2.85 - (.3 + i * .335 - 2) * .2, 0, 0, PI / 2))]), dark, 0, 0, 0, g);
     const c = canvas(512, 360), q = c.getContext('2d'); q.fillStyle = '#ead8ac'; q.fillRect(0, 0, 512, 360); q.fillStyle = '#4a321c'; for (const x of [36, 286]) for (let i = 0; i < 15; i++) for (let k = x, e = x + 190 - (i === 14 ? 80 : 0); k < e;) { const l = 10 + rnd() * 26; q.fillRect(k, 34 + i * 20, Math.min(l, e - k), 6); k += l + 7; } const s = q.createLinearGradient(196, 0, 316, 0); s.addColorStop(0, '#0000'); s.addColorStop(.5, '#2a170988'); s.addColorStop(1, '#0000'); q.fillStyle = s; q.fillRect(196, 0, 120, 360);
     const leaf = new THREE.PlaneGeometry(.62, .42, 16, 1), p = leaf.attributes.position; for (let i = 0; i < p.count; i++) { const x = Math.abs(p.getX(i)) / .31; p.setZ(i, .05 * Math.sin(Math.min(1, x * 1.35) * PI) ** .8 * (1 - x * .4) + .012); } leaf.computeVertexNormals(); const book = mesh(leaf, std({ map: texture(c, { repeat: false }), roughness: .95 }), .1, .825, .1, g); book.rotation.set(-PI / 2, 0, .12);
     mesh(weld([put(bevel(.66, .02, .46, .008), .1, .822, .1, 0, .12), put(bevel(.34, .07, .26, .012), .62, .85, -.18, 0, .4), put(bevel(.3, .06, .22, .012), .63, .915, -.18, 0, -.1)]), std({ color: 0x5a1a16, roughness: .6 }), 0, 0, 0, g); mesh(weld([put(G(.09, .035, 20, .06), -.55, .85, -.15), put(G(.012, .05, 8), -.55, .885, -.15)]), M.bronze, 0, 0, 0, g); mesh(weld([[-.3, -.25, .5], [-.12, -.28, .3]].map(([x, z, l]) => put(G(.03, l, 12), x, .845, z, 0, .2, PI / 2))), pages, 0, 0, 0, g);
@@ -178,7 +179,7 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,gilt);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=gilt;');
   }; leather.customProgramCacheKey = () => 'rooms-books';
   const shelf = many(bookG, leather, spines.length), m4 = new THREE.Matrix4(); spines.forEach(([g, x, y, w, h, lean, deep], i) => { g.updateMatrix(); o.position.set(x, y, -.3 + deep); o.rotation.set(0, 0, lean); o.scale.set(w, h, 1); o.updateMatrix(); shelf.setMatrixAt(i, m4.multiplyMatrices(g.matrix, o.matrix)); shelf.setColorAt(i, pick(colors)); }); shelf.castShadow = true; inside.add(shelf);
-  for (const [x, z, s, k] of [[lib.w, -61.7, 'w', 1], [lib.e, -64, 'e', .9], [-28, lib.s, 's', .8], [-21.2, lib.s, 's', .8], [-21.35, lib.n, 'n', .7], [lib.w, -67.9 + .05, 'w', .8]]) torch(x, s === 'n' ? 3.7 : x === lib.w && z < -65 ? 4 : 2.9, z, s, k);
+  for (const [x, z, s, k] of [[lib.w, -61.7, 'w', 1], [lib.e, -64, 'e', .9], [-28, lib.s, 's', .8], [-21.2, lib.s, 's', .8], [-21.35, lib.n, 'n', .7], [lib.w, -67.9 + .05, 'w', .8]]) torch(x, s === 'n' ? 1.5 : x === lib.w && z < -65 ? 4 : 2.9, z, s, k);
   ink?.('It does not do to dwell on bugs', 3.4, lib.w + .02, 4.15, -61.6, 'w');
 
   // Candles in the air over the books, and a golden ball with wings that will not hold still
@@ -229,36 +230,36 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
     g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 1500; i++) { const x = rnd() * wide, z = rnd() * deep, s = .02 + rnd() ** 3 * .34, worn = Math.exp(-((x - .4) ** 2 + (z - 5) ** 2) * .16); g.globalAlpha = .12 + rnd() * .3 + worn * .22; g.beginPath(); g.ellipse(x, z, s * (1 + rnd() * 2), s * .4, rnd() * 3, 0, 7); g.fill(); }
     const map = texture(c); map.wrapS = THREE.MirroredRepeatWrapping; map.repeat.set(2, 1); map.offset.set(-1, 0); const m = new THREE.Mesh(new THREE.PlaneGeometry(wide * 2, deep), std({ map, transparent: true, roughness: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.rotation.x = -PI / 2; m.position.set(court.x, .008, court.n + deep / 2); m.receiveShadow = true; m.renderOrder = -1; inside.add(m); }
   // Two steps of stone to sit on along each side, and a rack for the balls
-  { const list = []; for (const s of [-1, 1]) for (const [t, d, y] of [[0, 1.3, .21], [1, .65, .63]]) for (let z = court.s - .35, i = 0; z > court.n + 4.3; i++) { const l = Math.min(1.1 + rnd() * .6, z - court.n - 4.2); list.push(put(bevel(d - rnd() * .025, .42 - rnd() * .012, l - .012, .03), (s < 0 ? court.w : court.e) - s * d / 2, y + t * 0, z - l / 2, 0, (rnd() - .5) * .008)); z -= l; } mesh(weld(list), M.stone).userData.feet = []; }
+  const seats = [3.3, 2.2]; { const list = []; for (const s of [-1, 1]) for (const [d, y] of [[1.3, .21], [.65, .63]]) for (let z = court.s - .35, end = court.n + seats[s < 0 ? 0 : 1]; z > end + .1;) { const l = Math.min(1.1 + rnd() * .6, z - end); list.push(put(bevel(d - rnd() * .025, .42 - rnd() * .012, l - .012, .03), (s < 0 ? court.w : court.e) - s * d / 2, y, z - l / 2, 0, (rnd() - .5) * .008)); z -= l; } mesh(weld(list), M.stone).userData.feet = []; }
   const rack = { x: court.e - 2.4, z: court.n + .62, wide: 2, y: [.98, .46] }; // a shelf for each kind of ball: hoops above, football below
   mesh(weld([[-1, 1].flatMap(s => [-1, 1].map(d => put(bevel(.07, 1.3, .07, .012), rack.x + s * (rack.wide / 2 + .05), .65, rack.z + d * .2))), [-1, 1].map(s => put(bevel(.06, .06, .4, .012), rack.x + s * (rack.wide / 2 + .05), 1.27, rack.z)), rack.y.map(y => put(bevel(rack.wide + .1, .04, .4, .012), rack.x, y - .02, rack.z))]), dark); mesh(weld(rack.y.flatMap(y => [-1, 1].map(d => put(G(.016, rack.wide + .1, 8), rack.x, y + .06, rack.z + d * .19, 0, 0, PI / 2)))), M.bronze);
   { const map = mural(1000, 760, (g, w, h) => { const men = [...'𓀙𓀗𓀠']; men.forEach((c, i) => g.drawImage(glyph(c, [INK.red, INK.blue, INK.teal][i], INK.dark, 512), 90 + i * 270, 230 - (i === 1 ? 40 : 0), 330, 380)); g.fillStyle = '#c9772e'; g.strokeStyle = INK.dark; g.lineWidth = 6; g.beginPath(); g.arc(w / 2 + 4, 138, 46, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(w / 2 - 42, 138); g.lineTo(w / 2 + 50, 138); g.moveTo(w / 2 + 4, 92); g.lineTo(w / 2 + 4, 184); g.stroke(); g.fillStyle = INK.dark; g.fillRect(90, 628, w - 180, 9); for (let i = 0; i < 16; i++) { g.fillStyle = [INK.red, INK.gold, INK.blue, INK.gold][i % 4]; g.fillRect(90 + i * 51.4, 648, 44, 40); } }, .22); decal(map, 3.6, 2.74, court.e - 2.4, 3.95, court.n + .02, 'n'); }
-  for (const [x, z, s] of [[court.x - 2.6, court.n, 'n'], [court.x + 2.6, court.n, 'n'], [court.w, -91.4, 'w'], [court.e, -91.4, 'e'], [court.w, -85.6, 'w'], [court.e, -85.6, 'e']]) torch(x, 3.3, z, s, 1.1);
+  for (const [x, z, s] of [[court.x - 1.85, court.n, 'n'], [court.x + 1.85, court.n, 'n'], [court.w, -91.4, 'w'], [court.e, -91.4, 'e'], [court.w, -85.6, 'w'], [court.e, -85.6, 'e']]) torch(x, 3.3, z, s, 1.1);
 
   // ---------- Quotes: a quiet hall, six bays, one low flame in each ----------
   const hall = walls('quotes'), slabs = [], sills = [], own = (lines, by, w, h) => ({ material: inscription(lines, by, w, h) });
-  const BAYS = [[-37.45, hall.n, 'n', own([['Carpe', .8], 'diem'], 'Horace', 2.5, 2.05), 3.3, 2.7], [-41.95, hall.n, 'n', own(['What I cannot', 'create, I do not', ['understand.', .85]], 'Richard Feynman', 2.6, 1.9), 3.6, 2.63], [hall.w, -71.68, 'w', hilbert, 3.8, 2.05], [hall.w, -67.32, 'w', discipline, 3.8, 2.47], [-41.95, hall.s, 's', choices, 3.3, 2.9], [-37.45, hall.s, 's', wit, 3.6, 2.6]];
+  const BAYS = [[-37.45, hall.n, 'n', own(['Carpe diem'], 'Horace', 2.9, 1.3), 3.7, 1.66], [-41.95, hall.n, 'n', own(['What I cannot', 'create, I do not', ['understand.', .85]], 'Richard Feynman', 2.6, 1.9), 3.6, 2.63], [hall.w, -71.68, 'w', hilbert, 3.8, 2.05], [hall.w, -67.32, 'w', discipline, 3.8, 2.47], [-41.95, hall.s, 's', choices, 3.3, 2.9], [-37.45, hall.s, 's', wit, 3.6, 2.6]];
   for (const [x, z, side, q, w, h] of BAYS) {
     const turn = { n: 0, s: PI, w: PI / 2 }[side], g = group(x, 0, z, turn), at = (px, pz) => V(px, 0, pz).applyAxisAngle(Y, turn).add(g.position);
     // A recess between two half-round piers under a heavy lintel. The wall at the back is one great slab.
     slabs.push([put(bevel(3.98, 3.5, .1, .02), 0, 2.15, .03), put(bevel(4.42, .34, .3, .04), 0, 4.03, .13), put(bevel(4.3, .13, .24, .03), 0, 3.8, .1), put(bevel(4.42, .22, .42, .04), 0, .11, .19), put(bevel(4.2, .2, .3, .03), 0, .31, .13), [-1, 1].map(s => put(G(.11, 3.4, 16, .125), s * 2.09, 2.1, .05))].flat(3).map(p => put(p, x, 0, z, 0, turn)));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), q.material); m.position.set(0, 2.3, .085); m.receiveShadow = true; g.add(m);
-    const f = at(0, .85); brazier(f.x, f.z, .42, inside, .75);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), q.material); m.position.set(0, 2.36, .085); m.receiveShadow = true; g.add(m);
+    const f = at(side === 'n' ? -1.3 : side === 's' ? 1.3 : z < hall.z ? -1.25 : 1.25, .72); brazier(f.x, f.z, .42, inside, .7);
   }
   mesh(weld(slabs), M.stone);
   mesh(weld([put(bevel(2.6, .14, .6, .035), -40.4, .4, hall.z), [-1, 1].map(s => put(bevel(.36, .34, .46, .03), -40.4 + s * .9, .17, hall.z))]), M.stone);
 
   // ---------- Fun facts: six painted panels round a plain chamber ----------
-  const den = walls('facts'), FACTS = maze.FACTS, painted = maze.factTablet || tablet, pw = 3.45, ph = pw * .75, frames = [];
+  const den = walls('facts'), pw = 3.45, ph = pw * .75, frames = [];
   [[-6.25, den.n, 'n'], [-1.95, den.n, 'n'], [den.e, den.z - 2.14, 'e'], [den.e, den.z + 2.14, 'e'], [-1.95, den.s, 's'], [-6.25, den.s, 's']].forEach(([x, z, side], i) => {
-    const map = painted(FACTS[i]), turn = { n: 0, s: PI, e: -PI / 2 }[side], [nx, nz] = { n: [0, 1], s: [0, -1], e: [-1, 0] }[side]; frames.push(put(moulding(pw, ph, PLAIN), x + nx * .01, 1.98, z + nz * .01, 0, turn));
+    const map = factTablet(FACTS[i]), turn = { n: 0, s: PI, e: -PI / 2 }[side], [nx, nz] = { n: [0, 1], s: [0, -1], e: [-1, 0] }[side]; frames.push(put(moulding(pw, ph, PLAIN), x + nx * .01, 1.98, z + nz * .01, 0, turn));
     touch(decal(map, pw, ph, x + nx * .05, 1.98, z + nz * .05, side, undefined, lit(map, .26)), 'Fun fact', 'fact').userData.i = i;
   }); mesh(weld(frames), M.stone);
   mesh(weld([put(bevel(2.1, .2, 2.1, .035), -4.4, .1, den.z), put(bevel(1.6, .2, 1.6, .035), -4.4, .3, den.z)]), M.stone); brazier(-4.4, den.z, 1.02, inside, 1.2);
   for (const z of [den.n, den.s]) torch(-4.1, 3.05, z, z === den.n ? 'n' : 's', .8); torch(den.e, 3.05, den.z, 'e', .8); torch(den.w, 2.7, -73.4, 'w', .8);
 
   let hoopT = 0; const cells = { library: flag, court: hoop, music: discs[0] };
-  return { RIM, r, GOAL, gw, gh, keeper, soccer, basket, snitch, wings, discs, net, polish, rack, cats: [keeper],
+  return { RIM, r, GOAL, gw, gh, keeper, soccer, basket, snitch, wings, discs, net, polish, rack, seats, face, cats: [keeper],
     swish() { hoopT = 1; }, catch(x, y, k = 1) { punch.value.set(x - GOAL.x, y, 0, k); },
     // The nets, the banner, the candles and the records, whether or not the games have loaded. Rooms nobody can see hold still.
     frame(dt, time) {
@@ -269,12 +270,6 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
     } };
 }
 
-// How a fun fact is painted
-const tablet = f => mural(1200, 900, (q, w, h) => {
-  q.drawImage(glyph(f.sign, INK.blue, INK.dark, 512), w / 2 - 150, 70, 300, 300); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) q.drawImage(glyph(pick([...'𓅃𓃠𓂀𓇳𓋹𓆓']), pick([INK.red, INK.teal, INK.gold])), w / 2 + s * (245 + i * 105) - 48, 175, 96, 96);
-  const wrap = (text, max) => { const out = ['']; for (const word of text.split(' ')) { const t = (out.at(-1) + ' ' + word).trim(); if (q.measureText(t).width > max && out.at(-1)) out.push(word); else out[out.length - 1] = t; } return out; };
-  q.fillStyle = INK.dark; q.textAlign = 'center'; let size = 104, lines; do { size -= 4; q.font = `${size}px Bevan`; lines = wrap(f.text, w - 190); } while (lines.length * size * 1.22 > 420); lines.forEach((l, i) => q.fillText(l, w / 2, 400 + (420 - lines.length * size * 1.22) / 2 + size * (.9 + i * 1.22)));
-}, .12);
 const tint = new THREE.Color();
 // Paints a ball from the direction each point faces. `f` gives red, green, blue and height.
 function sphereMap(n, f) {
