@@ -3,13 +3,13 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-28 00:20 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2026-12-28 00:25 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline origin/main..origin/<branch>` for both branches below, and trust git over this file.
 
 ## What Zayd wants
 
 A quirky pyramid that visitors explore to learn about Zayd: a guided 3D tour, live at https://zaydi08.github.io.
-Two jobs are under way, both with work in progress on their own branches and neither finished:
+Two jobs are under way, each on its own branch. Graphics is finished and waiting to be merged; architecture is half-finished:
 
 1. **Architecture.** In Zayd's words: "projects room should lead to tunnels that go up and down to find projects, and the
    treasury in the same way should contain fun facts, my interests etc, a room to shoot hoop quotes i like etc".
@@ -24,11 +24,11 @@ A complete, working set of tunnels comes before extra polish.
 | | Architecture | Graphics |
 |---|---|---|
 | Branch | `claude/project-thread-i0vtuk` | `claude/project-thread-38c6n8` |
-| Last commit seen | `b222c48`, work in progress | `97c8915`, look finished, testing under way |
-| Site runs at that commit | **No** (its author says so) | Being tested before it is merged |
+| Last commit seen | `b222c48`, work in progress | `20272aa`, finished, open as [PR 5](https://github.com/zaydi08/zaydi08.github.io/pull/5) |
+| Site runs at that commit | **No** (its author says so) | Yes, tested by its author with software rendering |
 
-Both start from `main` at `c4552c3`, which is the live site. Merge neither branch until it runs and has been
-tested. **Graphics goes to `main` first.** Architecture then merges `main` into its branch before it goes live.
+Both start from `main` at `c4552c3`, which is the live site. Do not merge architecture until it runs and has
+been tested. **Graphics goes to `main` first**, once Zayd gives the go-ahead. Architecture then merges `main` into its branch before it goes live.
 
 ### Architecture
 
@@ -65,7 +65,7 @@ Test tools and a full brief for helpers are in the project's shared folder, unde
 
 ### Graphics
 
-Done on the branch at `97c8915`, not live yet:
+Done on the branch at `20272aa`, not live until PR 5 is merged:
 
 - `js/sculpt.js`: turns blended lumps into a smooth skin and grows fur on it (`sculpt`, `limb`, `lump`, `both`, `pelt`, `furMaterial`).
 - Realistic cats and camel, and carved stone cats where they are statues.
@@ -75,9 +75,10 @@ Done on the branch at `97c8915`, not live yet:
 
 Next steps, in order:
 
-1. Lighten it for phones, then test every stop and interaction, download size, and that all text is still readable.
-2. Merge to `main` and check the live site.
-3. Tell architecture to merge `main`, then bring the new look into the tunnels and the treasury's rooms.
+1. Merge PR 5 when Zayd says so, then check the live site.
+2. Measure frame rate on a machine with a graphics card and on a phone. That has not been done yet. Building the scene took about
+   1.8 seconds longer than before on a slow test machine. The site is 5.0 MB.
+3. Tell architecture to merge `main`, then give the tunnels, the treasury's new rooms and `js/den.js` the same look.
 
 ## Who owns which files
 
