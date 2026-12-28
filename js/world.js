@@ -14,7 +14,8 @@ import { makeSight } from './sight.js';
 import { makeMaterials } from './materials.js';
 import { makeFire, stamps, waterMaterial } from './effects.js';
 import { inscription } from './quotes.js';
-import { NODE, LINKS, isPassage } from './route.js';
+import { ROOMS, NODE, LINKS, DOORS, BEHIND, SIGNS, CROSS } from './route.js';
+export { ROOMS };
 import { makeTextures, mural, column, glyph, sign, rnd, pick, INK, GLYPHS, canvas, texture } from './textures.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -37,28 +38,6 @@ export function bevelBox(w, h, d, ox = 0, oy = 0, b = Math.min(.028, Math.min(w,
   }
   g.setIndex([...g.index.array, ...pattern]); g.clearGroups(); return g;
 }
-
-// d: doorways as [side, centre, width, height]. A "0" side is left open (corridor ends).
-// far: reaches past the pyramid's slope, so it is only drawn while someone is near it.
-export const ROOMS = {
-  entry:  { x: [-1.7, 1.7], z: [-16, 3], h: 3.7, open: 'ns', d: [['e', -7.4, 2.2, 3]] },
-  hall:   { x: [-8, 8], z: [-34, -16], h: 8, d: [['s', 0, 3.4, 3.7], ['n', 0, 3, 3.6], ['w', -25, 3, 3.6], ['e', -25, 3, 3.6]], fancy: 1 },
-  east:   { x: [8, 13], z: [-26.5, -23.5], h: 3.6, open: 'ew' },
-  projects: { x: [13, 33], z: [-31.5, -18.5], h: 7, d: [['w', -25, 3, 3.6], ['n', 28, 3, 3.6], ['s', 28, 3, 3.6], ['e', -25, 3, 3.6]], fancy: 1 },
-  flyway: { x: [33, 35], z: [-26.5, -23.5], h: 3.6, open: 'ew', far: 1 },
-  sky:    { x: [35, 48], z: [-32, -18], h: 8.6, d: [['w', -25, 3, 3.6]], fancy: 1, far: 1 },
-  physway: { x: [26.5, 29.5], z: [-33, -31.5], h: 3.6, open: 'ns' },
-  stones: { x: [20, 36], z: [-50, -33], h: 8.5, d: [['s', 28, 3, 3.6], ['w', -35.8, 2.2, 3]], fancy: 1 },
-  wikiway: { x: [26.5, 29.5], z: [-18.5, -17], h: 3.6, open: 'ns' },
-  well:   { x: [21, 35], z: [-17, -5], h: 7.2, d: [['n', 28, 3, 3.6], ['w', -14.2, 2.2, 3]], fancy: 1 },
-  west:   { x: [-13, -8], z: [-26.5, -23.5], h: 3.6, open: 'ew' },
-  work:   { x: [-26, -13], z: [-31.5, -18.5], h: 6, d: [['e', -25, 3, 3.6], ['w', -25, 3, 3.6]], fancy: 1 },
-  north:  { x: [-1.5, 1.5], z: [-40, -34], h: 3.6, open: 'ns', d: [['w', -37.1, 2.4, 3]] },
-  side:   { x: [-8, -1.5], z: [-38.3, -35.9], h: 3.2, open: 'ew' },
-  treasury: { x: [-28, -8], z: [-49, -34.6], h: 7, d: [['e', -37.1, 2.4, 3]], fancy: 1 },
-  tomb:   { x: [-6.5, 6.5], z: [-52, -40], h: 5.6, d: [['s', 0, 3, 3.6], ['e', -46, 2.2, 3]], fancy: 1 },
-  pool:   { x: [-19, -7], z: [-66, -55], h: 5.6, d: [['e', -59.6, 2.2, 3]], fancy: 1, deep: 1 },
-};
 
 export function buildWorld(scene, { low = false } = {}) {
   const T = makeTextures(), M = makeMaterials(T);
@@ -83,8 +62,9 @@ export function buildWorld(scene, { low = false } = {}) {
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), nX = V(-1, 0, 0), nZ = V(0, 0, -1);
   const soft = d => .42 + .58 * Math.min(1, d / 1.3), far = new THREE.Group(); inside.add(far);
   // How worn the floor is: smooth where the visitor's own route runs, dusty in the corners
-  const paths = LINKS.map(([a, b]) => [NODE[a], NODE[b]]).filter(([a, b]) => a[1] < 5 && b[1] < 5);
-  const trodden = (x, z) => { let d = 9; for (const [a, b] of paths) { const ux = b[0] - a[0], uz = b[2] - a[2], k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - a[0] - ux * k, z - a[2] - uz * k)); } const t = Math.max(0, Math.min(1, (2.1 - d) / 1.7)); return t * t * (3 - 2 * t); };
+  const paths = LINKS.map(([a, b]) => [NODE[a], NODE[b]]); let under = [0, 0, 0], tread = [];
+  const beneath = r => { under = r.at || [0, 0, 0]; const on = p => p[1] > under[1] + .5 && p[1] < under[1] + 4.5; tread = paths.filter(([a, b]) => on(a) && on(b)); }; // only the ways that run over this room's floor
+  const trodden = (x, z) => { x += under[0]; z += under[2]; let d = 9; for (const [a, b] of tread) { const ux = b[0] - a[0], uz = b[2] - a[2], k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[2]) * uz) / (ux * ux + uz * uz || 1))); d = Math.min(d, Math.hypot(x - a[0] - ux * k, z - a[2] - uz * k)); } const t = Math.max(0, Math.min(1, (2.1 - d) / 1.7)); return t * t * (3 - 2 * t); };
   const raise = r => {
     const [x0, x1] = r.x, [z0, z1] = r.z, w = x1 - x0, d = z1 - z0, open = r.open || '';
     const flat = (a, c, A, C) => soft(Math.min(open.includes('e') ? 9 : Math.min(a, A - a), open.includes('n') ? 9 : Math.min(c, C - c)));
@@ -113,7 +93,9 @@ export function buildWorld(scene, { low = false } = {}) {
     if (k === 'floor') { const w = new Float32Array(b.p.length / 3); for (let i = 0; i < w.length; i++) w[i] = trodden(b.p[i * 3], b.p[i * 3 + 2]); g.setAttribute('worn', new THREE.BufferAttribute(w, 1)); }
     const m = new THREE.Mesh(g, M[k]); m.receiveShadow = true; into.add(m); if (k !== 'frieze') solid.push(m);
   } };
-  for (const r of Object.values(ROOMS)) if (!r.deep) { raise(r); flush(r.far ? far : inside); } // each room keeps its own walls, so it can be left out when it's out of sight
+  for (const r of Object.values(ROOMS)) if (!r.deep) { beneath(r); raise(r); flush(r.far ? far : inside); } // each room keeps its own walls, so it can be left out when it's out of sight
+
+  beneath(ROOMS.pool);
 
   // ---------- Helpers ----------
   const mesh = (g, m, x = 0, y = 0, z = 0, parent = inside) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
@@ -128,10 +110,9 @@ export function buildWorld(scene, { low = false } = {}) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = turn[side] ?? 0; parent.add(g);
     mesh(new THREE.CylinderGeometry(.13, .05, .3, 10), M.bronze, 0, -.1, .3, g);
     const arm = mesh(new THREE.CylinderGeometry(.03, .03, .42, 6), M.bronze, 0, -.24, .14, g); arm.rotation.x = 1.1;
-    torches.push({ p: V(0, .22, .32).applyEuler(g.rotation).add(g.position), s: rnd() * 50, k, n: V(0, 0, 1).applyEuler(g.rotation), passage: isPassageAt(x, z) });
-    stains.push({ p: V(0, 1.02, .02).applyEuler(g.rotation).add(g.position), q: g.quaternion.clone(), w: .85, h: 1.9 });
+    const soot = { p: V(0, 1.02, .02).applyEuler(g.rotation).add(g.position), q: g.quaternion.clone(), w: .85, h: 1.9 }; stains.push(soot);
+    torches.push({ p: V(0, .22, .32).applyEuler(g.rotation).add(g.position), s: rnd() * 50, k, n: V(0, 0, 1).applyEuler(g.rotation), soot });
   }
-  const isPassageAt = (x, z) => z < -53 || (x > 8 && x < 17.5 && z < -33.5) || (x > 1.8 && x < 20 && z > -15.4 && z < -6);
   function brazier(x, z, y = 1.1, parent = inside, k = 1.7) {
     mesh(new THREE.CylinderGeometry(.42, .16, .34, 16), M.bronze, x, y - .15, z, parent);
     mesh(new THREE.CylinderGeometry(.07, .2, y - .3, 8), M.bronze, x, (y - .3) / 2, z, parent);
@@ -163,9 +144,14 @@ export function buildWorld(scene, { low = false } = {}) {
   }
   doorway(0, -34, 'n', 3, 3.6, 'Burial chamber');
   doorway(-8, -25, 'w', 3, 3.6, 'Work'); doorway(8, -25, 'e', 3, 3.6, 'Projects'); doorway(0, -16, 's', 3.4, 3.7, 'Way out');
-  doorway(28, -31.5, 'n', 3, 3.6, 'Physics engine'); doorway(28, -18.5, 's', 3, 3.6, 'WikiPulse');
-  doorway(33, -25, 'e', 3, 3.6, 'Flyover'); far.add(doorway(35, -25, 'w', 3, 3.6, 'Way back').parent); doorway(13, -25, 'w', 3, 3.6, 'Way back'); doorway(-13, -25, 'e', 3, 3.6, 'Way back'); doorway(-26, -25, 'w', 3, 3.6, 'All aboard'); doorway(28, -33, 's', 3, 3.6, 'Way back'); doorway(28, -17, 'n', 3, 3.6, 'Way back'); doorway(-8, -37.1, 'e', 2.4, 3, 'Way back');
-  doorway(1.7, -7.4, 'e', 2.2, 3, 'Side passage'); doorway(21, -14.2, 'w', 2.2, 3, 'Side passage'); doorway(20, -35.8, 'w', 2.2, 3, 'Passages'); doorway(6.5, -46, 'e', 2.2, 3, 'Passages');
+  doorway(13, -25, 'w', 3, 3.6, 'Way back'); doorway(-13, -25, 'e', 3, 3.6, 'Way back'); doorway(-26, -25, 'w', 3, 3.6, 'All aboard'); doorway(-8, -37.1, 'e', 2.4, 3, 'Way back');
+  doorway(1.7, -7.4, 'e', 2.2, 3, 'Side passage'); doorway(6.5, -46, 'e', 2.2, 3, 'Passages');
+  // Doors into the tunnels. The lintel says which way it goes and carries the signs of the rooms beyond, the same ones that are painted on the walls down there.
+  for (const [id, r] of Object.entries(ROOMS)) for (const [side, mid, w, h, t] of r.d || []) {
+    if (!t || r.deep) continue; const [a, , c] = r.at || [0, 0, 0], x = side === 'e' ? r.x[1] : side === 'w' ? r.x[0] : mid, z = side === 's' ? r.z[1] : side === 'n' ? r.z[0] : mid, D = DOORS.find(d => { const q = CROSS[d.cross], ns = d.side === 'n' || d.side === 's'; return Math.hypot((ns ? q.x : d.at) - x - a, (ns ? d.at : q.z) - z - c) < .6; }), goals = BEHIND[D.cross]; // only the two halls people set out from have these
+    if (id !== 'entry' && id !== 'tomb') { const f = doorway(x, z, side, w, h, goals ? (D.cross === 'e0' || D.cross === 't0' ? 'Up' : 'Down') : 'Way back', r.far ? far : inside).parent; if (goals?.length === 1) for (const s of [-1, 1]) decal(texture(glyph(SIGNS[goals[0]], INK.gold), { repeat: false }), .46, .46, s * .82, h + .27, .41, 0, f); }
+    const [ox, oz] = { n: [0, -.3], s: [0, .3], w: [-.3, 0], e: [.3, 0] }[side], hit = mesh(new THREE.BoxGeometry(ox ? .1 : w, h, oz ? .1 : w), new THREE.MeshBasicMaterial({ visible: false }), x + ox, h / 2, z + oz, r.far ? far : inside); hit.castShadow = false; touch(hit, 'Into the tunnels', 'enter').userData.i = D.cross;
+  }
 
   // ---------- The cat ----------
   const cat = (scale, o) => makeCat(M, mesh, scale, o);
@@ -270,8 +256,6 @@ export function buildWorld(scene, { low = false } = {}) {
     [...'𓁢𓅃'].forEach((c, i) => g.drawImage(glyph(c, [INK.blue, INK.red][i], INK.dark, 512), i ? w - 520 : 130, 250, 400, 480));
     for (let i = 0; i < 12; i++) g.drawImage(glyph(pick(GLYPHS), pick([INK.red, INK.blue])), 110 + i * 132, 80, 110, 110);
   }), 6.4, 3.1, 0, 2.5, -51.97, 'n');
-  const den = buildDen({ T, M, inside, mesh, box, decal, touch, torch, cat, torches, brazier, quote, carve }), projects = buildProjects({ T, M, inside, mesh, box, decal, touch, torch, cat, brazier, poster }), fly = buildFlyover({ M, far, mesh, box, decal, touch, torch, cat });
-
   // ---------- Invisible ink, revealed by the visitor's torch ----------
   const ink = { torch: { value: V(0, -50, 0) } };
   function secretInk(text, w, x, y, z, side) {
@@ -281,8 +265,10 @@ export function buildWorld(scene, { low = false } = {}) {
       fragmentShader: 'uniform sampler2D map;uniform vec3 torch;varying vec2 u;varying vec3 w;void main(){float k=smoothstep(1.7,.3,distance(w,torch));gl_FragColor=vec4(vec3(.25,1.,.85)*k*1.6,texture2D(map,u).a*k);}' }));
     o.position.set(x, y, z); o.rotation.y = turn[side]; inside.add(o);
   }
+
+  const den = buildDen({ T, M, inside, mesh, box, decal, touch, torch, cat, torches, brazier, quote, carve, ink: secretInk }), projects = buildProjects({ T, M, inside, mesh, box, decal, touch, torch, cat, brazier, poster }), fly = buildFlyover({ M, far, mesh, box, decal, touch, torch, cat });
+
   secretInk('The cat was here first', 3, 7.95, 5.4, -30, 'e');
-  secretInk('It does not do to dwell on bugs', 3.4, -14.3, 4.9, -48.55, 'n');
   secretInk('Bots do not count as people', 3.4, 23.3, 1.3, -5.03, 's');
   secretInk('Look under the pyramid', 3.4, 28, 6.4, -49.94, 'n');
   secretInk('He is still in there', 2.6, 0, 4.4, -51.93, 'n');
@@ -296,31 +282,38 @@ export function buildWorld(scene, { low = false } = {}) {
   for (const x of [22.3, 33.7]) brazier(x, -15.9); for (const x of [23.7, 32.3]) torch(x, 3.3, -5, 's'); torch(21, 3, -11.4, 'w'); torch(35, 3, -11.4, 'e');
   torch(-6.5, 2.5, -46.2, 'w');
 
+  // The rooms so far were all built at ground level. Some of them stand higher or lower, so their fires and the soot above them go along. The rest of each room follows below.
+  const within = (r, p) => p.x > r.x[0] - .6 && p.x < r.x[1] + .6 && p.z > r.z[0] - .6 && p.z < r.z[1] + .6; for (const t of torches) { const id = Object.keys(ROOMS).find(k => within(ROOMS[k], t.p)); t.room = id; if (ROOMS[id]?.at) { const by = V(...ROOMS[id].at); t.p.add(by); t.soot?.p.add(by); } }
+
   raise(ROOMS.pool); const maze = buildMaze({ T, M, inside, torches, quad, flush, mesh, box, decal, touch, torch, cat, doorway, doorSlab, columnGeo: colGeo });
   const more = buildMore({ T, M, inside, outside, mesh, box, decal, touch, torch, brazier, cat, carve }), work = buildWork({ T, M, scene, inside, mesh, box, decal, touch, torch, torches, brazier, cat, solid }); flush();
   const desert = buildOutdoors({ T, M, outside, mesh, box, cat, torches, decal, touch, low });
 
   // ---------- Fire ----------
+  for (const t of torches) if (!t.room && !t.cell && !t.out && t.p.y > 0) t.room = Object.keys(ROOMS).find(k => !ROOMS[k].at && within(ROOMS[k], t.p));
   for (const t of torches) { t.lit = 1; t.now = 1; t.lean = 0; t.flare = 0; }
   const flames = makeFire(torches, low); scene.add(flames.fire, flames.embers); inside.add(stamps(T.soot, stains, .85));
 
+  const links = buildLinks({ T, M, inside, touch, low });
+  // Everything that isn't a passage, so it can all be switched off for someone deep in the passages
+  maze.rooms = new THREE.Group(); for (const o of [...inside.children]) if (o !== maze.group && o.material?.map !== T.soot) maze.rooms.add(o); inside.add(maze.rooms);
+  const sight = makeSight({ rooms: ROOMS, inside: maze.rooms, outside, far, maze: maze.group, mine: work.mine.group }); sight.sort(maze.rooms); sight.sort(far); sight.cell.library.add(den.snitch); sight.settle();
+
   // ---------- The dark under things ----------
   // Anything that touches a floor presses a soft shadow into it. Found by measuring, so nothing has to ask for one.
-  scene.updateMatrixWorld(true); const feet = [], bb = new THREE.Box3(), size = V(0, 0, 0), mid = V(0, 0, 0), flat = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2), spin = new THREE.Quaternion(), P0 = V(0, 0, 0), S0 = V(0, 0, 0), up = V(0, 1, 0), floors = [0, ...work.mine.stops.slice(1).map(s => s[1])];
-  const press = root => root.traverse(o => {
+  scene.updateMatrixWorld(true); const feet = [], bb = new THREE.Box3(), size = V(0, 0, 0), mid = V(0, 0, 0), flat = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2), spin = new THREE.Quaternion(), P0 = V(0, 0, 0), S0 = V(0, 0, 0), up = V(0, 1, 0);
+  const press = (root, floors = [0]) => root.traverse(o => {
     if (!o.isMesh || !o.castShadow || o.isInstancedMesh || o.material.visible === false || !o.geometry.attributes.position) return; const spots = o.userData.feet;
     o.matrixWorld.decompose(P0, spin, S0); const yaw = new THREE.Euler().setFromQuaternion(spin, 'YXZ').y; spin.setFromAxisAngle(up, yaw);
     if (spots) { for (const [a, b, c, d] of spots) { mid.set((a + c) / 2, 0, (b + d) / 2).applyMatrix4(o.matrixWorld); const y = floors.reduce((p, q) => Math.abs(q - mid.y) < Math.abs(p - mid.y) ? q : p); if (Math.abs(y - mid.y) > .35) continue; feet.push({ p: V(mid.x, y + .014, mid.z), q: spin.clone().multiply(flat), w: Math.abs(c - a) * S0.x * 1.5 + .12, h: Math.abs(d - b) * S0.z * 1.5 + .12 }); } return; }
     o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); const y = floors.find(f => Math.abs(bb.min.y - f) < .09); if (y === undefined) return; bb.getSize(size); if (size.y < .05 || size.x > 6 || size.z > 6) return; bb.getCenter(mid);
     const k = Math.abs(Math.sin(yaw)), c = Math.abs(Math.cos(yaw)), D = c * c - k * k, w = Math.abs(D) > .3 ? (size.x * c - size.z * k) / D : size.x * .75, h = Math.abs(D) > .3 ? (size.z * c - size.x * k) / D : size.z * .75; feet.push({ p: V(mid.x, y + .014, mid.z), q: spin.clone().multiply(flat), w: Math.max(.1, w) * 1.45 + .1, h: Math.max(.1, h) * 1.45 + .1 });
   });
-  press(inside); press(work.mine.group); scene.add(stamps(T.contact, feet, .8));
+  for (const [id, g] of Object.entries(sight.cell)) press(g, [ROOMS[id].at?.[1] || 0]); for (const o of sight.rest) press(o);
+  press(maze.group, [...new Set(Object.values(CROSS).map(c => c.y))]); press(work.mine.group, [0, ...work.mine.stops.slice(1).map(s => s[1])]); scene.add(stamps(T.contact, feet, .8));
 
-  const links = buildLinks({ T, M, inside, touch, low });
-  // Everything that isn't a passage, so it can all be switched off for someone deep in the passages
-  maze.rooms = new THREE.Group(); for (const o of [...inside.children]) if (o !== maze.group && o.material?.map !== T.soot) maze.rooms.add(o); inside.add(maze.rooms);
-  const sight = makeSight({ rooms: ROOMS, inside: maze.rooms, outside, far, maze: maze.group, mine: work.mine.group }); sight.sort(maze.rooms); sight.sort(far); sight.cell.treasury.add(den.snitch); // built at the origin, so it would be filed under the wrong room
   const cats = [boss, guard, ...(den.cats || []), ...(projects.cats || []), ...(fly.cats || []), ...work.cats, ...maze.cats, ...more.cats, ...desert.cats];
   sight.melt(new Set([wing, ...['stone', 'block', 'basalt', 'lapis', 'gold', 'bronze', 'red', 'column', 'wood'].map(k => M[k])]), [...cats, coffin.root, links.root, den.snitch, fly.craft, fly.idle, ...projects.moving], hits);
-  return { ...more, more, links, work, den, projects, fly, far, T, M, inside, outside, solid, torches, hits, boss, guard, water, ripple, well, coffin, ink, flames, maze, desert, cats, touch, sight, cell: sight.cell, show: sight.show };
+  maze.group.traverse(o => { if (o.userData.act) o.userData.deep = true; }); // what only somebody down there can reach
+  return { ...more, more, links, work, den, projects, fly, far, T, M, inside, outside, solid, torches, hits, boss, guard, water, ripple, well, coffin, ink, flames, maze, desert, cats, touch, sight, cell: sight.cell, show: (camera, inMine) => sight.show(camera, inMine, torches) };
 }

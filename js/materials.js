@@ -75,6 +75,7 @@ export const MOODS = {
   treasury: M({ sky: 0xb08a58, ground: 0x7a4a18, fill: .5, fog: 0x1c0f04, lamp: 0xffc07c, lamps: 1.05, shade: 0x14141f, light: 0xfff2da, env: .8 }),
   tomb: M({ sky: 0x5a78c0, ground: 0x1c1a2a, fill: .24, fog: 0x050509, thick: .034, lamp: 0xffa866, lamps: .62, shade: 0x050e2a, env: .42 }),
   passages: M({ sky: 0x4c80c8, ground: 0x18222e, fill: .34, fog: 0x030609, thick: .085, lamp: 0xffa058, lamps: .2, shade: 0x06182e, env: .26 }),
+  heights: M({ sky: 0x7fa4d8, ground: 0x4a3c2c, fill: .4, fog: 0x0c0a0a, thick: .042, lamp: 0xffa65e, lamps: .3, shade: 0x0a1a34, env: .32 }), // the tunnels that climb: drier and clearer
   pool: M({ sky: 0x3c96d8, ground: 0x0e4a60, fill: .5, fog: 0x020b14, thick: .03, lamp: 0xffa055, lamps: .24, shade: 0x03243e, env: .5 }),
   music: M({ sky: 0x9088c4, ground: 0x4a2c24, fill: .38, fog: 0x120a0c, lamp: 0xff9c54, lamps: .62, shade: 0x1a1036, env: .5 }),
   math: M({ sky: 0x7f9fd0, ground: 0x443628, fill: .4, lamp: 0xffa662, lamps: .6, env: .5 }),

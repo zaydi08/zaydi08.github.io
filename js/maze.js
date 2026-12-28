@@ -367,7 +367,7 @@ export function buildMaze({ T, M, inside, torches, flush, mesh, box, decal, touc
     for (const k of slopes) { const x = p.x - k.a.x, z = p.z - k.a.z, along = x * k.D.x + z * k.D.z - HALF; if (along < -.2 || along > k.run + .2 || Math.abs(x * k.D.z) + Math.abs(z * k.D.x) > k.wide) continue; const y = p.y - k.a.y - along * k.rise / k.run; if (y > -.6 && y < k.high) return k; }
     return null;
   }
-  const flat = Math.hypot, mine = torches.filter(t => t.cell), looking = V(0, 0, 0), at3 = V(0, 0, 0), views = [], open = new Set(); let cold = null, k = 0;
+  const flat = Math.hypot, mine = torches.filter(t => t.cell), looking = V(0, 0, 0), at3 = V(0, 0, 0), views = [], open = g.userData.open = new Set(); let cold = null, k = 0;
   const view = S => { if (!views.includes(S)) views.push(S); };
   return {
     group: g, slabs, cats: [sunk.queen], ...sunk,

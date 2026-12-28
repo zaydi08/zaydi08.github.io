@@ -162,6 +162,8 @@ export function follow(id, side) {
 // Every hidden room has a sign of its own. It is painted by each way that leads there, so the tunnels can be read.
 export const SIGNS = { physics: '𓉴', wikipulse: '𓈖', flyover: '𓅃', music: '𓏣', math: '𓂀', library: '𓏞', quotes: '𓂋', facts: '𓀁', court: '𓇳' };
 const HOME = { c: ['physics', 'wikipulse', 'flyover'], d: ['music', 'math', 'library', 'quotes', 'facts', 'court'] };
+// What each door into the tunnels is there for: its lintel and its button carry these signs
+export const BEHIND = { n0: ['physics'], s0: ['wikipulse'], e0: ['flyover'], t0: ['music', 'math', 'library'], u0: ['quotes', 'facts', 'court'] };
 export const CLUES = {}; // crossing -> side -> the rooms that way, nearest first
 for (const [net, goals] of Object.entries(HOME)) for (const goal of goals) {
   const door = DOORS.find(d => d.stop === goal), { far, prev } = measure(door.cross);

@@ -1,7 +1,7 @@
 // The tour: camera, stops, and what happens when you touch things.
 import * as THREE from '../lib/three.module.min.js';
 import { buildWorld, ROOMS } from './world.js';
-import { NODE, LINKS, CROSS, POOL, DIR, OPPOSITE, isPassage, follow } from './route.js';
+import { NODE, CROSS, CHAMBERS, CLUES, BEHIND, SIGNS, DIR, OPPOSITE, isPassage, follow, place, route, stretch } from './route.js';
 import { FACTS, LINES, ASIDES } from './maze.js';
 import { makeSurroundings, moodMixer } from './materials.js';
 import { breathe, damp, makeMirror, makePuffs, makeShaft } from './effects.js';
@@ -23,14 +23,20 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STOPS = [
   { id: 'gate', name: 'The gate', node: 'gate', look: [0, 9, 0] },
   { id: 'hall', name: 'Hall of Zayd', text: 'Pet the cat, or write your name in hieroglyphs.', node: 'hall', look: [0, 2.75, -26] },
-  { id: 'projects', name: 'The project hall', text: 'Three things I built. Turn left, turn right or go straight on.', node: 'projects', look: [24, 2.7, -25] },
-  { id: 'wikipulse', name: 'WikiPulse', text: 'Each light is a real Wikipedia edit.', inside: 'projects', node: 'well', look: [28, 2.95, -10.4] },
-  { id: 'physics', name: 'Physics engine', text: 'Tap the pyramid to throw a stone at it.', inside: 'projects', node: 'stones', look: [28, 2.2, -41.5] },
-  { id: 'flyover', name: 'Flyover', text: 'A cat is under this sand with a recorder. Send a plane over.', inside: 'projects', node: 'flyover', look: [42.6, .95, -25] },
+  { id: 'projects', name: 'The project hall', text: 'Three projects, each at the end of its own tunnel. Pick a door and follow the painted signs.', node: 'projects', look: [24, 2.7, -25] },
+  { id: 'wikipulse', name: 'WikiPulse', text: 'Each light is a real Wikipedia edit.', inside: 'projects', node: 'well', look: place('well', [28, 2.95, -10.4]) },
+  { id: 'physics', name: 'Physics engine', text: 'Tap the pyramid to throw a stone at it.', inside: 'projects', node: 'stones', look: place('stones', [28, 2.2, -41.5]) },
+  { id: 'flyover', name: 'Flyover', text: 'A cat is under this sand with a recorder. Send a plane over.', inside: 'projects', node: 'flyover', look: place('sky', [42.6, .95, -25]) },
   { id: 'work', name: 'The mine', text: 'Hop in the cart. It stops at every job I’ve had.', node: 'work', look: [-20.6, 1.9, -25] },
-  { id: 'treasury', name: 'The treasury', text: 'What I’m into. Pick a wall.', node: 'treasury', look: [-24, 2.7, -43.2] },
+  { id: 'treasury', name: 'The treasury', text: 'What I’m into, in six rooms. The west door goes up and the north door goes down.', node: 'treasury', look: [-15.6, 2, -45.7] },
+  { id: 'music', name: 'Music', text: 'Four albums I love. Tap one.', inside: 'treasury', node: 'music' },
+  { id: 'math', name: 'Math', text: 'Tap a trophy.', inside: 'treasury', node: 'math' },
+  { id: 'library', name: 'Books', text: 'Tap a book.', inside: 'treasury', node: 'library' },
+  { id: 'quotes', name: 'Quotes', text: 'Words I like, cut deep enough to last.', inside: 'treasury', node: 'quotes' },
+  { id: 'facts', name: 'Fun facts', text: 'Tap one. They are all true.', inside: 'treasury', node: 'facts' },
+  { id: 'court', name: 'The court', text: 'Tap the hoop or the goal. The cat is in goal.', inside: 'treasury', node: 'court' },
   { id: 'burial', name: 'Burial chamber', text: 'Open the sarcophagus to find my links.', node: 'tomb', look: [0, 1.5, -47.6] },
-  { id: 'passages', name: 'The winding passages', node: 'b4_3', look: [20, 1.6, -46] },
+  { id: 'passages', name: 'The sunken chamber', text: 'Deep under everything, and still floating.', inside: 'burial', node: 'pool', look: [-13.8, 1.35, -60.4] },
   { id: 'summit', name: 'The summit', text: 'Best view in Egypt. The stars will talk if you ask.', node: 'summit', look: [7.5 - .8 * 20, 59.2, -35 - .6 * 20] },
 ];
 // Where the mine cart stops, in order. `scroll` is the card in index.html it opens.
@@ -49,6 +55,8 @@ const SOON = ['Something is glowing in there. The builder says two more weeks.',
 // Each verdict tips the scales: 1 lifts the feather, -1 lifts the resume
 const VERDICTS = [[1, 'Heavier than a feather. The scales would like an interview.'], [-1, 'Lighter than a feather. Too many buzzwords, not enough stone.'], [1, 'This one lists C++. The scales are listening.'], [-1, 'The feather has more experience.']];
 
+// The four sets of tunnels, and the stop each one belongs to
+const TUNNELS = { a: ['hall', 'A side passage'], b: ['burial', 'The winding passages'], c: ['projects', 'The project tunnels'], d: ['treasury', 'The treasury tunnels'] };
 STOPS[0].node = 'start';
 const byId = id => STOPS.findIndex(s => s.id === id);
 
@@ -80,48 +88,51 @@ async function start() {
   const hand = new THREE.PointLight(0xffc27a, 0, 6, 1.6); scene.add(hand);
   const shaft = makeShaft(low ? 260 : 620); scene.add(shaft.cone, shaft.dust);
   // x, y, z, strength, colour. Warm where people gather, cold where they don't.
-  const BEAMS = { hall: [0, 8, -24.6, 210, 0xffdfae], projects: [24.4, 7, -25, 140, 0xffe2ba], wikipulse: [28, 7.2, -10.4, 70, 0x9fe8f0], physics: [29.4, 8.4, -40.4, 135, 0xffe0b0], flyover: [42.6, 8.6, -24.6, 95, 0xffd9b0], work: [-20.6, 6, -25, 140, 0xffdcae], treasury: [-18, 7, -41.8, 240, 0xffcf80], burial: [0, 5.6, -46.4, 85, 0xb4ccff], pool: [-14.4, 5.6, -60.4, 120, 0xa8d4ff] };
+  const from = (room, x, y, z, k, c) => [...place(room, [x, y, z]), k, c, ROOMS[room].at[1]]; // for rooms that are not on the ground floor
+  const BEAMS = { hall: [0, 8, -24.6, 210, 0xffdfae], projects: [24.4, 7, -25, 140, 0xffe2ba], wikipulse: from('well', 28, 7.2, -10.4, 70, 0x9fe8f0), physics: from('stones', 29.4, 8.4, -40.4, 135, 0xffe0b0), flyover: from('sky', 42.6, 8.6, -24.6, 95, 0xffd9b0),
+    music: from('music', -42.5, 6, -40.4, 70, 0xffd8b0), math: from('math', -41.6, 6.4, -52, 75, 0xffe6c0), library: from('library', -25, 6, -64.6, 65, 0xffd6a4), quotes: from('quotes', -40.4, 5.6, -69.4, 55, 0xffd9b0), facts: from('facts', -4.6, 5, -72.4, 70, 0xffe2ba), court: from('court', -14, 8, -89, 120, 0xffe6c0),
+    work: [-20.6, 6, -25, 140, 0xffdcae], treasury: [-14.4, 7, -41.4, 150, 0xffcf80], burial: [0, 5.6, -46.4, 85, 0xb4ccff], passages: [-14.4, 5.6, -60.4, 120, 0xa8d4ff] };
   // The cave roof over a stop in the mine. `k` fades the light in.
   function caveLight(n, k = 1) { const a = W.work.looks[n], f = W.work.mine.halts[n]; W.work.mine.seat(f, beam.position); beam.target.position.copy(a).y -= .6; beam.position.lerp(a, n === 4 ? .3 : .42).y += 2.1; beam.angle = .78; beam.intensity = 38 * k; beam.color.set(0xffdca8); shaft.cone.visible = false; shaft.beam.k.value = 0; }
   let beamK = 0;
   function setBeam(id, k = 1) {
-    const b = BEAMS[id], q = id === 'physics'; beamK = b ? b[3] : 0; beam.intensity = beamK * k; shaft.cone.visible = !!b && id !== 'flyover'; shaft.beam.k.value = shaft.cone.visible ? k : 0; if (!b) return;
-    beam.color.set(b[4]); shaft.beam.tint.copy(beam.color); beam.position.set(b[0], b[1] - .05, b[2]); beam.target.position.set(b[0] - (q ? 1.6 : 0), 0, b[2] - (q ? 1.4 : .4)); beam.angle = q ? .72 : .45; shaft.aim(beam.position, beam.target.position, .4, b[1] * (q ? .55 : .3));
+    const b = BEAMS[id], q = id === 'physics', y = b?.[5] || 0; beamK = b ? b[3] : 0; beam.intensity = beamK * k; shaft.cone.visible = !!b && id !== 'flyover'; shaft.beam.k.value = shaft.cone.visible ? k : 0; if (!b) return;
+    beam.color.set(b[4]); shaft.beam.tint.copy(beam.color); beam.position.set(b[0], b[1] - .05, b[2]); beam.target.position.set(b[0] - (q ? 1.6 : 0), y, b[2] - (q ? 1.4 : .4)); beam.angle = q ? .72 : .45; shaft.aim(beam.position, beam.target.position, .4, (b[1] - y) * (q ? .55 : .3));
   }
 
   // ---------- Camera ----------
-  const at = STOPS.map(s => V(...NODE[s.node]));
+  // Where to stand at a stop and what to look at. In the treasury's rooms a phone stands further back.
+  const stance = i => { const s = STOPS[i], c = CHAMBERS[s.id], tall = camera.aspect < 1; return c ? { stop: V(...place(s.id, tall && c.back || c.stand)), look: V(...place(s.id, tall && c.tall || c.look)) } : { stop: V(...NODE[s.node]), look: V(...s.look) }; };
   const pos = V(...NODE.start), aim = V(...STOPS[0].look), turn = { x: 0, y: 0, vx: 0, vy: 0 };
   let here = 0, spot = STOPS[0].node, trip = null, time = 0;
   const shown = () => STOPS, tmp = V();
-  // `cross` is the crossing the visitor stands at in the passages, `facing` the way they look from it
-  let cross = null, facing = 'e'; const walked = new Set(), PASS = STOPS.findIndex(s => s.id === 'passages'), crossing = id => CROSS[id] || POOL;
+  // `cross` is the crossing the visitor stands at in the tunnels, `facing` the way they look from it
+  let cross = null, facing = 'e'; const walked = new Set(), found = new Set(); // what the map has learned
+  const span = way => way.reduce((d, n, i) => i ? d + Math.hypot(...NODE[n].map((v, k) => v - NODE[way[i - 1]][k])) : 0, 0);
 
-  function route(a, b) {
-    const prev = { [a]: null }, q = [a], wind = isPassage(a) || isPassage(b); // the passages are never a short cut
-    while (q.length) { const n = q.shift(); if (n === b) break; for (const [x, y] of LINKS) { const m = x === n ? y : y === n ? x : null; if (m && !(m in prev) && (wind || !isPassage(m))) { prev[m] = n; q.push(m); } } }
-    const out = []; for (let n = b; n; n = prev[n]) out.unshift(n); return out;
-  }
   function go(i) {
     const s = STOPS[i]; if (!s) return;
     while (trip?.mine) trip.done();
     if (trip) trip.done();
     if (car) return i === here ? rideTo(0) : hopOff(() => go(i), i);
-    $('map').hidden = true; $('mapbtn').setAttribute('aria-expanded', false); if (cross && i === PASS) { turn.x = turn.y = 0; return; }
+    $('map').hidden = true; $('mapbtn').setAttribute('aria-expanded', false);
     if (spot === s.node) { turn.x = turn.y = 0; return; }
     $('gate').classList.toggle('gone', i !== 0); hush();
-    $('bar').hidden = $('top').hidden = i === 0; if (cross) return blink(() => finish(i), i); // out of the passages in one step, from however deep
+    $('bar').hidden = $('top').hidden = i === 0;
+    const way = route(spot, s.node), far = span(way); if (far > (s.id === 'summit' || spot === 'summit' ? 210 : cross ? 50 : 95)) return blink(() => finish(i), i); // a long way off: be there in one step
     $('tools').replaceChildren(); if (!here && s.id !== 'summit') wake();
     $('plate').children[0].textContent = s.name; $('plate').children[1].textContent = 'On the way…';
-    glide(s.node, V(...s.look), () => finish(i), i);
+    travel(i, way);
   }
+  function travel(i, way) { const { stop, look } = stance(i); mark(way); cross = null; if (way.some(isPassage)) skippable(); glide(STOPS[i].node, look, () => finish(i), i, stop, way); }
+  const skippable = () => { $('next').children[0].textContent = 'Skip'; $('next').setAttribute('aria-label', 'Skip the walk'); };
   // Follow the route to a node, end up facing `target`, then run `done`
   function glide(node, target, done, i = here, stop, way) {
     clearExits(); swivel = null; const names = way || route(spot, node); if (calm) { for (const S of W.maze.slabs) if (S.link.every(n => names.includes(n))) S.t = 9; return done(); }
     const pts = names.map(n => V(...NODE[n])); if (pts.length === 1) return done(); pts[0] = pos.clone(); if (stop) pts[pts.length - 1] = stop;
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), len = curve.getLength(), narrow = names.some(isPassage); let hold = 0;
     for (const S of W.maze.slabs) if (S.t < 0 && S.link.every(n => names.includes(n))) { S.t = 0; if (S.g.position.distanceToSquared(pos) < 90) { hold = 1.5; sound.grind(2); } } // a stone in the way: wait for it, unless it is far enough off to be open in time
-    trip = { to: i, curve, len, hold, narrow, t: 0, dur: narrow ? Math.min(12, .9 + len / 3.2) : Math.min(node === 'summit' || spot === 'summit' ? 13 : 8.5, 1.5 + len / 7), from: gaze(), look: target.clone().sub(pts.at(-1)).normalize(), done };
+    trip = { to: i, end: node, curve, len, hold, narrow, t: 0, dur: narrow ? Math.min(14, .9 + len / 3.2) : Math.min(node === 'summit' || spot === 'summit' ? 13 : 8.5, 1.5 + len / 7), from: gaze(), look: target.clone().sub(pts.at(-1)).normalize(), done };
     heading(trip); setTimeout(() => { if (trip) sound.steps(trip.dur); }, hold * 1000);
   }
   // How the visitor turns on the way. Turns are kept as angles, so facing right about never flips the view, and a
@@ -131,7 +142,7 @@ async function start() {
     let turned = 0, y = steer.yaw = s.y0 = yawOf(s.from), t1 = 0; steer.tilt = s.p0 = Math.asin(s.from.y); steer.vy = steer.vt = 0; const end = yawOf(s.look), n = Math.max(2, Math.ceil(s.len)), a = V(), b = V();
     for (let i = 1; i <= n; i++) { s.curve.getPointAt((i - 1) / n, a); s.curve.getPointAt(Math.min(1, i / n), b).sub(a); if (Math.hypot(b.x, b.z) < .05) continue; const q = near(yawOf(b), y); if (i === 1) t1 = Math.abs(q - y); turned += Math.abs(q - y); y = q; }
     const t2 = Math.abs(near(end, y) - y), straight = Math.abs(near(end, s.y0) - s.y0); s.back = !s.narrow && s.len < 30 && straight < 2 && turned + t2 - straight > 2.9;
-    s.turnIn = Math.max(.25 * s.dur, t1 * .95); s.turnOut = Math.max(.28 * s.dur, t2 * .95); if (s.back) s.dur = Math.max(s.dur, straight * 1.2); else s.dur = Math.max(s.dur, (s.turnIn + s.turnOut) * .8);
+    s.turnIn = Math.max(s.narrow ? Math.min(1.5, .25 * s.dur) : .25 * s.dur, t1 * .95); s.turnOut = Math.max(s.narrow ? Math.min(1.8, .28 * s.dur) : .28 * s.dur, t2 * .95); if (s.back) s.dur = Math.max(s.dur, straight * 1.2); else s.dur = Math.max(s.dur, (s.turnIn + s.turnOut) * .8);
   }
   // Eases the view toward an angle: no jolt at either end, and never faster than a head turns
   function swing(key, v, want, dt) { if (!dt) return; const T = .16, w = 2 / T, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), c = Math.max(-1.6 * T, Math.min(1.6 * T, steer[key] - want)), to = steer[key] - c, q = (steer[v] + w * c) * dt; steer[v] = (steer[v] - w * q) * e; steer[key] = to + (c + q) * e; }
@@ -145,21 +156,25 @@ async function start() {
   // Cut to black and back
   function blink(then, to = here) { hush(); clearExits(); swivel = null; if (calm) return then(); $('tools').replaceChildren(); $('map').hidden = true; trip = { cut: true, to, t: 0, dur: .4, from: gaze(), done: () => { trip = null; then(); fade = 1; } }; }
 
-  // ---------- The winding passages ----------
-  const SIDES = ['n', 'e', 's', 'w'], TURNS = ['Straight on', 'Right', 'Back', 'Left'];
+  // ---------- The tunnels ----------
+  const SIDES = ['n', 'e', 's', 'w'], TURNS = ['Straight on', 'Right', 'Back', 'Left'], region = id => byId(TUNNELS[CROSS[id].net][0]);
+  // How steeply the way out of a crossing climbs: 0 where it is level, below 0 where it goes down
+  const slope = (id, side) => { const w = CROSS[id].ways[side]; if (typeof w !== 'string') return 0; const e = stretch(id, w); return e.rise / e.run; };
+  const ahead = (id, side) => { const [x, z] = DIR[side], p = NODE[id]; return V(p[0] + x * 6, p[1] - .08 + slope(id, side) * 2.9, p[2] + z * 6); }; // what someone at a crossing looks at
   function stand(id, side) {
-    const c = crossing(id); trip = null; here = PASS; nook = null; cross = spot = id; facing = c.tablet ? c.tablet[0] : id === 'pool' ? 'w' : side; pos.set(...NODE[id]); const [x, z] = DIR[facing]; aim.set(pos.x + x * 6, id === 'pool' ? 1.35 : 1.62, pos.z + z * 6);
-    turn.x = turn.y = turn.vx = turn.vy = 0; swivel = null; setBeam(id === 'pool' ? 'pool' : ''); D.openGate(true); settleRooms('passages'); try { history.replaceState(null, '', '#passages'); } catch {} plate(); signs();
+    trip = null; here = region(id); nook = null; cross = spot = id; facing = side; pos.set(...NODE[id]); aim.copy(ahead(id, side));
+    turn.x = turn.y = turn.vx = turn.vy = 0; swivel = null; setBeam(''); D.openGate(true); settleRooms(''); try { history.replaceState(null, '', '#' + STOPS[here].id); } catch {} plate(); signs();
   }
-  const mark = way => { for (let i = 1; i < way.length; i++) if (isPassage(way[i]) && isPassage(way[i - 1])) walked.add([way[i - 1], way[i]].sort().join('|')); };
+  const mark = way => { const w = way.filter(n => !n.includes('>')); for (let i = 1; i < w.length; i++) if (CROSS[w[i]] && CROSS[w[i - 1]]) walked.add([w[i - 1], w[i]].sort().join('|')); };
   function walk(side) { // take one of the ways out of this crossing
-    if (trip) return; const f = follow(cross, side), end = f.end || (f.door.pool && 'pool'); mark(f.path); hush(); $('tools').replaceChildren(); $('plate').children[1].textContent = ASIDES[(walked.size * 3) % ASIDES.length];
-    if (end) { const c = crossing(end), d = DIR[c.tablet ? c.tablet[0] : end === 'pool' ? 'w' : f.side], q = V(...NODE[end]); return glide(end, q.clone().add(tmp.set(d[0] * 6, -.1, d[1] * 6)), () => stand(end, f.side), PASS, null, f.path); }
-    const i = byId(f.door.stop), s = STOPS[i], way = [...f.path, ...route(f.door.node, s.node).slice(1)]; cross = null; $('plate').children[0].textContent = s.name; $('plate').children[1].textContent = 'On the way…'; glide(s.node, V(...s.look), () => finish(i), i, null, way);
+    if (trip) return; const f = follow(cross, side); hush(); $('tools').replaceChildren(); $('plate').children[1].textContent = ASIDES[(walked.size * 3) % ASIDES.length];
+    if (f.end) { mark(f.path); return glide(f.end, ahead(f.end, f.side), () => stand(f.end, f.side), region(f.end), null, f.path); }
+    const i = byId(f.door.stop); $('plate').children[0].textContent = STOPS[i].name; $('plate').children[1].textContent = 'On the way…'; travel(i, [...f.path, ...route(f.door.node, STOPS[i].node).slice(1)]);
   }
-  function enter(id) { // in through one of the side doors
-    if (trip) return; const c = CROSS[id], side = OPPOSITE[Object.keys(c.ways).find(k => c.ways[k].node)], way = route(spot, id), [x, z] = DIR[side]; mark(way); hush(); $('tools').replaceChildren(); $('plate').children[0].textContent = STOPS[PASS].name; $('plate').children[1].textContent = 'Mind your head…';
-    glide(id, V(c.x + x * 6, 1.6, c.z + z * 6), () => stand(id, side), PASS, null, way);
+  function enter(id) { // in through one of the doors
+    if (trip) return; const c = CROSS[id], door = Object.keys(c.ways).find(k => c.ways[k].node); if (byId(c.ways[door].stop) !== here) return go(byId(c.ways[door].stop));
+    const side = OPPOSITE[door], way = route(spot, id); mark(way); hush(); $('tools').replaceChildren(); $('plate').children[0].textContent = TUNNELS[c.net][1]; $('plate').children[1].textContent = 'Mind your head…';
+    glide(id, ahead(id, side), () => stand(id, side), region(id), null, way);
   }
   // ---------- Torches that catch as someone comes ----------
   const hallT = W.torches.filter(t => Math.abs(t.p.x) < 8.3 && t.p.z < -15.9 && t.p.z > -34.3 && t.p.y > .5).sort((a, b) => b.p.z - a.p.z), queue = []; let woken = calm, hallLit = 1;
@@ -193,41 +208,50 @@ async function start() {
   }
   function arrive(n) {
     trip = null; mine.place(mine.halts[n]); turn.x = turn.y = turn.vx = turn.vy = 0;
-    if (!n) { car = 0; nook = null; if (calm) return finish(here); mine.seat(mine.halts[0], pos); setBeam('work'); return hop(at[here], V(...STOPS[here].look).sub(at[here]), 1.3, 0, () => finish(here)); }
+    if (!n) { car = 0; nook = null; if (calm) return finish(here); mine.seat(mine.halts[0], pos); setBeam('work'); return hop(stance(here).stop, stance(here).look.sub(stance(here).stop), 1.3, 0, () => finish(here)); }
     car = n; nook = 'stop' + n; mine.seat(mine.halts[n], pos); aim.copy(W.work.looks[n]); caveLight(n); plate(); signs();
   }
   // Leaving the mine from the bottom: cut to black, then walk out of the yard
   function hopOff(then, to) {
-    const out = () => { trip = null; car = 0; nook = null; mine.place(mine.halts[0]); pos.copy(at[here]); camera.position.copy(pos); camera.lookAt(0, 1.7, -25); setBeam('work'); fade = 1; then(); };
+    const out = () => { trip = null; car = 0; nook = null; mine.place(mine.halts[0]); pos.copy(stance(here).stop); camera.position.copy(pos); camera.lookAt(0, 1.7, -25); setBeam('work'); fade = 1; then(); };
     hush(); clearExits(); swivel = null; if (calm) { fade = 0; return out(); }
     $('tools').replaceChildren(); $('map').hidden = true; trip = { cut: true, to, t: 0, dur: .45, from: gaze(), done: out };
   }
   const riding = () => STOPS[here].id === 'work' && (!trip || trip.mine);
   function finish(i) {
-    cross = null; if (i === PASS) return stand('b4_3', 'e'); if (car || mine.at !== mine.halts[0]) { car = 0; mine.place(mine.halts[0]); }
-    trip = null; here = i; nook = null; spot = STOPS[i].node; pos.copy(at[i]); aim.set(...STOPS[i].look); turn.x = turn.y = turn.vx = turn.vy = 0; swivel = null;
+    cross = null; if (car || mine.at !== mine.halts[0]) { car = 0; mine.place(mine.halts[0]); }
+    trip = null; here = i; nook = null; spot = STOPS[i].node; found.add(STOPS[i].id); { const { stop, look } = stance(i); pos.copy(stop); aim.copy(look); } turn.x = turn.y = turn.vx = turn.vy = 0; swivel = null;
     const s = STOPS[i]; setBeam(s.id); plate();
     if (i) try { history.replaceState(null, '', '#' + s.id); } catch {}
     signs(); settleRooms(s.id); if (i) D.openGate(true); reveal = calm ? 0 : Math.max(reveal, .5);
   }
-  let reveal = 0; const settleRooms = id => { stones?.active(id === 'physics'); wellRoom.active(id === 'wikipulse'); flyRoom.active(id === 'flyover'); play?.active(id === 'treasury'); };
+  let reveal = 0; const settleRooms = id => { stones?.active(id === 'physics'); wellRoom.active(id === 'wikipulse'); flyRoom.active(id === 'flyover'); play?.active(id); };
   // ---------- Signs on the ways out ----------
   const EXITS = {
     hall: [['work', 'Work', -7.8, 2.6, -25], ['projects', 'Projects', 7.8, 2.6, -25], ['treasury', 'Treasury', -2.7, 1, -33], ['burial', 'Burial chamber', 2.7, 1, -33], ['@a0_2', 'Side passage', 1.7, 2, -8]],
-    projects: [['physics', 'Physics engine', 28, 2.2, -31.5], ['flyover', 'Flyover', 33, 2.1, -25], ['wikipulse', 'WikiPulse', 28, 2.2, -18.5], ['hall', 'Back to the hall', 11, 2, -25]],
-    wikipulse: [['physics', 'Physics engine', 29.2, 2, -20], ['projects', 'Project hall', 26.8, 2, -20], ['@a4_0', 'Side passage', 21.2, 1.7, -14.2]], physics: [['wikipulse', 'WikiPulse', 26.8, 2, -30], ['projects', 'Project hall', 29.2, 2, -30], ['@b6_0', 'Passages', 20.2, 1.7, -35.8]], flyover: [['projects', 'Project hall', 33, 2, -28]],
-    work: [['hall', 'Back to the hall', -11, 2, -25]], treasury: [['hall', 'Back to the hall', -6, 2.6, -36]],
-    burial: [['treasury', 'Treasury', -1, 2.3, -39.5], ['hall', 'Back to the hall', 1, 2.9, -38], ['summit', 'Climb to the summit', 0, 2.6, -36], ['passages', 'Winding passages', 6.4, 1.8, -46]],
+    projects: [['@n0', 'Down', 28, 2.2, -31.5], ['@e0', 'Up', 33, 2.1, -25], ['@s0', 'Down', 28, 2.2, -18.5], ['hall', 'Back to the hall', 11, 2, -25]],
+    work: [['hall', 'Back to the hall', -11, 2, -25]], treasury: [['@t0', 'Up', -20, 2.2, -40.6], ['@u0', 'Down', -14, 2.2, -46], ['hall', 'Back to the hall', -6, 2.6, -36]],
+    passages: [['@b0_7', 'Into the passages', -7.1, 1.8, -59.6], ['burial', 'Back to the burial chamber', -7.1, 2.8, -59.6]],
+    burial: [['treasury', 'Treasury', -1, 2.3, -39.5], ['hall', 'Back to the hall', 1, 2.9, -38], ['summit', 'Climb to the summit', 0, 2.6, -36], ['@b4_3', 'Winding passages', 6.4, 1.8, -46]],
     summit: [['hall', 'Back inside', 6, 53, -20]],
   };
+  // Every room at the end of a tunnel has one door, and two ways to use it
+  for (const s of STOPS) if (s.inside === 'projects' || s.inside === 'treasury') { const c = Object.values(CROSS).find(c => Object.values(c.ways).some(w => w.stop === s.id)), side = Object.keys(c.ways).find(k => c.ways[k].stop === s.id), [x, z] = DIR[side], D = c.ways[side], p = x ? [D.at + x * .2, c.y, c.z] : [c.x, c.y, D.at + z * .2]; EXITS[s.id] = [['@' + c.id, 'Into the tunnels', p[0], p[1] + 1.8, p[2]], [s.inside, s.inside === 'projects' ? 'Back to the project hall' : 'Back to the treasury', p[0], p[1] + 2.7, p[2]]]; }
+  // The painted signs of the rooms somewhere down a way, and their names for anyone who can't see the signs
+  const clues = (id, side) => (CLUES[id]?.[side] || []).slice(0, 6), names = l => l.map(k => STOPS[byId(k)].name).join(', ');
   let doors = [];
   const clearExits = () => { doors = []; $('exits').replaceChildren(); };
-  const addExit = (text, p, f, cls = '') => { const e = document.createElement('button'); e.textContent = text; e.onclick = f; e.dataset.t = text; e.className = cls; $('exits').append(e); doors.push({ e, p }); };
+  const addExit = (text, p, f, cls = '', goals = []) => { const e = document.createElement('button'); if (goals.length) { e.setAttribute('aria-label', `${text}. Leads to ${names(goals)}`); text = goals.map(k => SIGNS[k]).join('') + ' ' + text; } e.textContent = text; e.onclick = f; e.dataset.t = text; e.className = cls; $('exits').append(e); doors.push({ e, p }); };
   function signs() {
     clearExits(); const id = STOPS[here].id;
-    if (cross) { const c = crossing(cross); for (const side of Object.keys(c.ways)) { const f = follow(cross, side), [x, z] = DIR[side]; addExit(f.door && !f.door.pool ? f.door.name : TURNS[(SIDES.indexOf(side) - SIDES.indexOf(facing) + 4) % 4], V(c.x + x * 1.9, 1.05, c.z + z * 1.9), () => walk(side), 'way'); } return; }
-    if (nook && id !== 'treasury') return; // the bar already says where these lead
-    for (const [to, text, ...p] of EXITS[id] || []) addExit(text, V(...p), () => to[0] === '@' ? enter(to.slice(1)) : go(byId(to)));
+    if (cross) {
+      const c = CROSS[cross]; for (const side of Object.keys(c.ways)) {
+        const f = follow(cross, side), [x, z] = DIR[side], S = slope(cross, side), climb = f.end ? CROSS[f.end].y - c.y : 0;
+        addExit(f.door ? f.door.name : TURNS[(SIDES.indexOf(side) - SIDES.indexOf(facing) + 4) % 4] + (climb > .5 ? ', up' : climb < -.5 ? ', down' : ''), V(c.x + x * 1.9, c.y + 1.05 + S * .8, c.z + z * 1.9), () => walk(side), 'way', f.door ? [] : clues(cross, side));
+      } return;
+    }
+    if (nook) return; // the bar already says where these lead
+    for (const [to, text, ...p] of EXITS[id] || []) { const id = to.slice(1), in_ = to[0] === '@'; addExit(text, V(...p), () => in_ ? enter(id) : go(byId(to)), '', in_ && BEHIND[id] && (text === 'Up' || text === 'Down') ? BEHIND[id] : []); }
   }
   function placeExits() {
     const w = innerWidth, h = innerHeight, bar = $('bar').offsetTop || h, used = [];
@@ -249,13 +273,10 @@ async function start() {
   // Closer looks inside a room. `tall` is where to look on a phone.
   const NOOKS = {
     portrait: { room: 'hall', button: 'Portrait', text: 'The pharaoh himself. Photographed, not painted.', look: [-8, 3.25, -30.1] },
-    turnLeft: { room: 'projects', button: 'Turn left', name: 'Physics engine', text: '3D rigid bodies, from scratch in C++23.', look: [24.6, 2.75, -31.5], tall: [22.3, 2.75, -31.5], demo: 'physics', scroll: 'physics-engine' },
-    turnRight: { room: 'projects', button: 'Turn right', name: 'WikiPulse', text: 'Spots breaking news from Wikipedia edits.', look: [24.6, 2.75, -18.5], tall: [22.3, 2.75, -18.5], demo: 'wikipulse', scroll: 'wiki-pulse' },
-    straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Placed a real video, about 90 m off, by the planes overhead.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', scroll: 'flyover' },
-    flyFind: { room: 'flyover', button: 'See its real find', name: 'Oyster Bay, New York', text: 'All it had was the sound, the date and “mainland US”.', look: [43.4, 2.9, -31.9], back: [43.4, 3.1, -20.6] },
-    denMath: { room: 'treasury', button: 'Math', text: 'Tap a trophy, or take a shot.', look: [-17.6, 2.95, -49], tall: [-17, 2.95, -49], back: [-17, 2.35, -35.3] },
-    denMusic: { room: 'treasury', button: 'Music', text: 'Four albums I love. Tap one.', look: [-28, 2.75, -41.8], back: [-12, 2.6, -41.8] },
-    denBooks: { room: 'treasury', button: 'Books', text: 'Tap a book.', look: [-18.6, 3.1, -34.6], tall: [-18.7, 3.1, -34.6], back: [-17, 2.75, -47] },
+    turnLeft: { room: 'projects', button: 'Turn left', name: 'Physics engine', text: '3D rigid bodies, from scratch in C++23. The tunnel by the poster goes down to it.', look: [24.6, 2.75, -31.5], tall: [22.3, 2.75, -31.5], demo: 'physics', tunnel: 'n0', scroll: 'physics-engine' },
+    turnRight: { room: 'projects', button: 'Turn right', name: 'WikiPulse', text: 'Spots breaking news from Wikipedia edits. It is at the very bottom.', look: [24.6, 2.75, -18.5], tall: [22.3, 2.75, -18.5], demo: 'wikipulse', tunnel: 's0', scroll: 'wiki-pulse' },
+    straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Placed a real video, about 90 m off, by the planes overhead. Climb the gallery to reach it.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', tunnel: 'e0', scroll: 'flyover' },
+    flyFind: { room: 'flyover', button: 'See its real find', name: 'Oyster Bay, New York', text: 'All it had was the sound, the date and “mainland US”.', look: place('sky', [43.4, 2.9, -31.9]), back: place('sky', [43.4, 3.1, -20.6]) },
   };
   let nook = null;
   function visit(k) {
@@ -266,14 +287,15 @@ async function start() {
 
   function plate() {
     const s = STOPS[here], N = car ? RIDE[car] : NOOKS[nook], list = shown(), n = list.indexOf(s), T = $('tools');
-    $('plate').children[0].textContent = N?.name || s.name; $('plate').children[1].textContent = N ? N.text + (nook.startsWith('den') && camera.aspect < 1 ? ' Drag to look along the wall.' : '') : s.text || '';
+    $('plate').children[0].textContent = cross ? TUNNELS[CROSS[cross].net][1] : N?.name || s.name; $('plate').children[1].textContent = N ? N.text : cross ? '' : (s.text || '') + (camera.aspect < 1 && ['music', 'facts', 'court'].includes(s.id) ? ' Drag to look around.' : '');
     T.replaceChildren();
     const b = (t, f, cls = '') => { const e = document.createElement('button'); e.textContent = t; e.className = cls; e.onclick = () => f(e); T.append(e); };
-    if (N?.demo) { b('Walk in', () => go(byId(N.demo)), 'lead'); b('Read about it', () => act(N.scroll)); }
-    if (s.id === 'hall' && !N) b('About me', () => act('about'));
-    if (nook === 'denMath') { b('USAMO', () => act('usamo')); b('AIME', () => act('aime')); }
-    if (nook === 'denMath' && play) { b('Shoot a hoop', () => { face(W.den.RIM); play.shoot('hoop'); }); b('Take a penalty', () => { face(W.den.GOAL); play.shoot('goal'); }); }
-    for (const [k, q] of Object.entries(NOOKS)) if (q.room === s.id && k !== nook && k !== 'flyFind') b(q.button, () => visit(k));
+    if (cross) { $('plate').children[1].textContent = LINES[cross] || ASIDES[Math.abs(CROSS[cross].x * 7 + CROSS[cross].z * 3 | 0) % ASIDES.length]; b('Get me out', () => go(here)); }
+    if (N?.demo) { b('Find it', () => enter(N.tunnel), 'lead'); b('Take me there', () => go(byId(N.demo))); b('Read about it', () => act(N.scroll)); }
+    if (s.id === 'hall' && !N && !cross) b('About me', () => act('about'));
+    if (s.id === 'math') { b('USAMO', () => act('usamo')); b('AIME', () => act('aime')); }
+    if (s.id === 'court' && play) { b('Shoot a hoop', () => { face(W.den.RIM); play.shoot('hoop'); }); b('Take a penalty', () => { face(W.den.GOAL); play.shoot('goal'); }); }
+    for (const [k, q] of Object.entries(NOOKS)) if (q.room === s.id && !cross && k !== nook && k !== 'flyFind') b(q.button, () => visit(k));
     if (nook === 'portrait') b('Step back', () => go(here));
     if (s.id === 'wikipulse') { b('Read about it', () => act('wiki-pulse')); b('Replay a breaking story', () => wellRoom.burst()); }
     if (s.id === 'physics') { b('Read about it', () => act('physics-engine')); if (stones) { b('Blast', () => stones.blast()); b(stones.floating() ? 'Gravity on' : 'Gravity off', e => { e.textContent = stones.gravity() ? 'Gravity on' : 'Gravity off'; }); b('Rebuild', () => stones.rebuild()); } }
@@ -282,24 +304,26 @@ async function start() {
     if (s.id === 'work' && !car) { b('Hop in', () => rideTo(1), 'lead small'); b('Weigh a resume', () => act('weigh')); }
     if (car && N.scroll) b('Read about it', () => act(N.scroll));
     if (car === 4) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
-    if (s.id === 'burial') { if (lidGo) { $('plate').children[1].textContent = 'Pick one to say hello.'; W.links.all.forEach(L => { const a = L.a.cloneNode(true); a.className = 'icon'; T.append(a); }); } else b('Open it', () => act('contact'), 'lead'); }
-    if (cross) { const c = crossing(cross), n = c.tablet ? c.tablet[1] : cross === 'pool' ? 2 : -1; $('plate').children[1].textContent = LINES[cross] || ASIDES[Math.abs(c.x * 7 + c.z * 3 | 0) % ASIDES.length]; if (n >= 0) b('Fun fact', () => act('fact', n), 'lead'); b('Get me out', () => go(byId('hall'))); }
+    if (s.id === 'burial' && !cross) { if (lidGo) { $('plate').children[1].textContent = 'Pick one to say hello.'; W.links.all.forEach(L => { const a = L.a.cloneNode(true); a.className = 'icon'; T.append(a); }); } else b('Open it', () => act('contact'), 'lead'); }
+    if (s.id === 'passages') b('Fun fact', () => act('fact', 2), 'lead');
     if (s.id === 'summit') b('Ask the stars', () => act('stars'));
     const last = n === list.length - 1; $('next').children[0].textContent = last ? 'Start over' : s.id === 'work' && !car ? 'Hop in' : car && car < 4 ? 'Ride on' : 'Next'; $('next').setAttribute('aria-label', last ? 'Back to the first room' : s.id === 'work' && !car ? 'Hop in the mine cart' : 'Next stop');
     $('progress').style.width = `${(n + car / 5) / (list.length - 1) * 100}%`;
     drawMap();
   }
-  $('next').onclick = () => { if (riding()) { if (trip) { while (trip) trip.done(); return; } if (car < 4) return rideTo(car + 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[n === l.length - 1 ? 1 : n + 1])); };
+  $('next').onclick = () => { if (trip?.narrow && !trip.mine && $('next').children[0].textContent === 'Skip') { fade = calm ? 0 : 1; return trip.done(); } if (riding()) { if (trip) { while (trip) trip.done(); return; } if (car < 4) return rideTo(car + 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[n === l.length - 1 ? 1 : n + 1])); };
   $('back').onclick = () => { if (riding()) { const k = trip ? trip.n : car; if (k) return rideTo(k - 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[Math.max(0, n - 1)])); };
   $('enter').onclick = () => go(1);
 
   // ---------- Map ----------
-  const PLAIN = { hall: 'About me', projects: 'What I’ve built', work: 'Where I’ve worked', treasury: 'Math, music, books', burial: 'Contact', passages: 'Fun facts' };
+  const PLAIN = { hall: 'About me', projects: 'What I’ve built', work: 'Where I’ve worked', treasury: 'Music, math, books, facts', burial: 'Contact' };
   const LINE = `<path d="M${mine.path.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#7b4d28" stroke-width="1.3" stroke-dasharray="1.6 1.1"/>${mine.stops.slice(1).map(p => `<circle cx="${p[0]}" cy="${p[2]}" r="1.9" fill="#1f4f95"/>`).join('')}`;
   function drawMap() {
-    const r = Object.entries(ROOMS).filter(([k]) => k !== 'pool' || [...walked].some(w => w.includes('pool'))).map(([k, { x, z }]) => `<rect class="room" x="${x[0]}" y="${z[0]}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', sky: '#b8447f', tomb: '#173f86', treasury: '#8a3f7a', pool: '#1d6a8a', work: '#1f4f95', projects: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
+    // Rooms down the tunnels show up once they have been found, and tunnels once they have been walked. Dashes are below ground level, thin lines above it.
+    const HIDDEN = { sky: 'flyover', stones: 'physics', well: 'wikipulse', pool: 'passages', music: 'music', math: 'math', library: 'library', quotes: 'quotes', facts: 'facts', court: 'court' };
+    const r = Object.entries(ROOMS).filter(([k]) => !HIDDEN[k] || found.has(HIDDEN[k])).map(([k, { x, z, at: [a, , c] = [0, 0, 0] }]) => `<rect class="room" x="${x[0] + a}" y="${z[0] + c}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', sky: '#b8447f', tomb: '#173f86', treasury: '#8a3f7a', pool: '#1d6a8a', work: '#1f4f95', projects: '#c4553a', music: '#9c2a1b', math: '#1f4f95', library: '#1d8a86', quotes: '#c0862f', facts: '#b8447f', court: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
     const p = here && STOPS[here].id !== 'summit' ? pos : { x: 0, z: STOPS[here].id === 'summit' ? -42 : 1 };
-    $('map').innerHTML = `<svg viewBox="-69 -70 119 76" role="img" aria-label="Floor plan of the pyramid">${r}${LINE}${[...walked].map(w => { const [a, b] = w.split('|').map(crossing); return `<path class="walked" d="M${a.x} ${a.z}L${b.x} ${b.z}"/>`; }).join('')}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
+    $('map').innerHTML = `<svg viewBox="-69 -96 138 102" role="img" aria-label="Floor plan of the pyramid">${r}${LINE}${[...walked].map(w => { const [a, b] = w.split('|').map(k => CROSS[k]), y = (a.y + b.y) / 2; return `<path class="walked${y < 0 ? ' low' : y > 0 ? ' high' : ''}" d="M${a.x} ${a.z}L${b.x} ${b.z}"/>`; }).join('')}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
   }
   $('map').onclick = e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
   $('mapbtn').onclick = () => { const h = ($('map').hidden = !$('map').hidden); $('mapbtn').setAttribute('aria-expanded', !h); };
@@ -316,6 +340,7 @@ async function start() {
   function act(a, i) {
     if (a === 'fact') { sound.chime(); say(FACTS[i].text, 8000); return void ($('say').dataset.label = `Fun fact ${i + 1} of ${FACTS.length}`); }
     if (a === 'under') { sound.purr(); return say('You looked. The cat respects that.'); }
+    if (a === 'enter') return enter(i);
     if (a === 'cat') { W.boss.userData.pet = 1; say(CAT[pets++ % CAT.length]); sound.purr(); return; }
     if (a === 'hoop' || a === 'goal') return play?.shoot(a, ray.ray);
     if (a === 'house') return say('Ravenclaw, obviously.');
@@ -369,7 +394,7 @@ async function start() {
   startStones({ scene, W, say, sound, plate: t => { if (STOPS[here].id === 'physics' && !trip) $('plate').children[1].textContent = t; } }).then(s => { stones = s; s.active(STOPS[here].id === 'physics' && !trip); if (STOPS[here].id === 'physics') plate(); }).catch(e => { console.warn('Physics unavailable', e); STOPS[byId('physics')].text = 'My physics engine. This browser blocked the live demo, but the scroll has the details.'; if (STOPS[here].id === 'physics') plate(); });
 
   let play = null;
-  startPlay({ W, sound, say, plate: t => { if (STOPS[here].id === 'treasury' && !trip) $('plate').children[1].textContent = t; } }).then(p => { play = p; if (STOPS[here].id === 'treasury' && !trip) { p.active(true); plate(); } }).catch(e => console.warn('Games unavailable', e));
+  startPlay({ W, sound, say, plate: t => { if (STOPS[here].id === 'court' && !trip && !cross) $('plate').children[1].textContent = t; } }).then(p => { play = p; if (!trip && !cross) { p.active(STOPS[here].id); if (STOPS[here].id === 'court') plate(); } }).catch(e => console.warn('Games unavailable', e));
 
   // ---------- Pointer ----------
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(9, 9); let down = null, over = null, seen = false;
@@ -379,7 +404,7 @@ async function start() {
     ray.setFromCamera(mouse, camera);
     const wall = ray.intersectObjects(W.solid, false)[0], h = ray.intersectObjects(W.hits, false).filter(h => { for (let o = h.object; o; o = o.parent) if (o !== h.object && !o.visible) return false; return true; })[0];
     const block = here && STOPS[here].id === 'physics' && stones?.hit(ray), lim = wall ? wall.distance + .25 : 80;
-    if (h && !cross !== (h.object.userData.act !== 'fact')) return { wall: wall || h }; // from the passages, a room beyond is a way to walk, and the other way round
+    if (h && !!(cross || STOPS[here].id === 'passages') !== !!h.object.userData.deep) return { wall: wall || h }; // from the tunnels, a room beyond is a way to walk, and the other way round
     if (h && h.distance < lim && !(block && block.distance < h.distance)) return { ...h, thing: h.object.userData };
     if (block) return { ...block, block: true };
     return { wall };
@@ -395,17 +420,16 @@ async function start() {
     if (!down) return; const m = down.moved; if (performance.now() - down.at > 90 || m <= 6) turn.vx = turn.vy = 0; down = null; if (m > 6 || trip || !here) return;
     cast(e); const u = under();
     if (u.object && u.thing) { H.tap(u.object); for (const o of u.thing.of || []) if (o.userData.head) o.userData.pet = 1; }
-    if (u.thing) act(u.thing.act, u.thing.i); else if (STOPS[here].id === 'physics' && stones && (u.block || !u.wall || !door(u.wall.point))) { const d = ray.ray.direction; if (u.block || u.wall?.point.y > .1) stones.throw(ray.ray.origin, d); }
+    if (u.thing) act(u.thing.act, u.thing.i); else if (cross) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1, side = Object.keys(CROSS[cross].ways).find(k => (DIR[k][0] * d.x + DIR[k][1] * d.z) / l > .72); if (side) walk(side); } else if (STOPS[here].id === 'physics' && stones && (u.block || !u.wall || !door(u.wall.point))) { const d = ray.ray.direction; if (u.block || u.wall?.point.y > .1) stones.throw(ray.ray.origin, d); }
     else if (u.wall && STOPS[here].id !== 'physics') door(u.wall.point);
   };
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', () => { down = null; }); view.addEventListener('pointerleave', () => { seen = false; });
   // Tapping into a corridor walks you there
-  const REGION = { well: 'wikipulse', wikiway: 'wikipulse', stones: 'physics', physway: 'physics', sky: 'flyover', flyway: 'flyover', projects: 'projects', east: 'projects', work: 'work', west: 'work', hall: 'hall', entry: 'hall', tomb: 'burial', north: 'burial', treasury: 'treasury', side: 'treasury' };
-  const PAIR = { flyway: 'projects', wikiway: 'projects', physway: 'projects', east: 'hall', west: 'hall', north: 'hall', side: 'burial' };
+  const REGION = { projects: 'projects', east: 'projects', work: 'work', west: 'work', hall: 'hall', entry: 'hall', tomb: 'burial', north: 'burial', treasury: 'treasury', side: 'treasury' };
+  const PAIR = { east: 'hall', west: 'hall', north: 'hall', side: 'burial' };
   function door(p) {
-    if (cross) { tmp.copy(p).sub(camera.position).setY(0).normalize(); const side = Object.keys(crossing(cross).ways).find(k => DIR[k][0] * tmp.x + DIR[k][1] * tmp.z > .72); if (side) walk(side); return !!side; }
     if (car) return false; if (STOPS[here].id === 'work' && p.x < -25.7) { rideTo(1); return true; }
-    const id = STOPS[here].id, k = Object.keys(REGION).find(k => { const r = ROOMS[k]; return p.x > r.x[0] - .05 && p.x < r.x[1] + .05 && p.z > r.z[0] - .05 && p.z < r.z[1] + .05; }); if (!k || id === 'summit') return false;
+    if (Math.abs(p.y - pos.y) > 9) return false; const id = STOPS[here].id, k = Object.keys(REGION).find(k => { const r = ROOMS[k]; return p.x > r.x[0] - .05 && p.x < r.x[1] + .05 && p.z > r.z[0] - .05 && p.z < r.z[1] + .05; }); if (!k || id === 'summit') return false;
     const to = REGION[k] === id ? PAIR[k] : REGION[k]; if (!to || to === id) return false; go(byId(to)); return true;
   }
   addEventListener('keydown', e => {
@@ -428,8 +452,12 @@ async function start() {
   const ease = x => Math.min(1, x * x * x * (x * (x * 6 - 15) + 10)); // starts and stops with no jolt
   const stroll = (x, a) => { a = Math.min(.4, a); const f = x => x < a ? x * x / (2 * a) : x > 1 - a ? 1 - a - (1 - x) ** 2 / (2 * a) : x - a / 2; return Math.min(1, f(x) / (1 - a)); }; // an even walk, for narrow places
   // Which room's air the camera is in
-  const AIR = { entry: 'entry', hall: 'hall', east: 'projects', projects: 'projects', flyway: 'sky', sky: 'sky', physway: 'stones', stones: 'stones', wikiway: 'well', well: 'well', west: 'work', work: 'work', north: 'tomb', side: 'treasury', treasury: 'treasury', tomb: 'tomb', pool: 'pool' }; let air = 'gate', first = true;
-  function breath(c, high) { if (high) return 'summit'; if (c.z > 1.6) return 'gate'; if (c.y < -1.6) return 'mine'; const k = Object.keys(ROOMS).find(k => { const r = ROOMS[k]; return c.x >= r.x[0] && c.x <= r.x[1] && c.z >= r.z[0] && c.z <= r.z[1]; }); return k ? AIR[k] : c.x < -26 ? 'mine' : 'passages'; }
+  const AIR = { entry: 'entry', hall: 'hall', east: 'projects', projects: 'projects', sky: 'sky', stones: 'stones', well: 'well', west: 'work', work: 'work', north: 'tomb', side: 'treasury', treasury: 'treasury', tomb: 'tomb' }; let air = 'gate', first = true;
+  const spaces = Object.entries(ROOMS).map(([k, { x, z, h, at: [a, b, c] = [0, 0, 0] }]) => [AIR[k] || k, x[0] + a, x[1] + a, b - 1, b + h + 1, z[0] + c, z[1] + c]);
+  function breath(c, high) {
+    if (high) return 'summit'; if (c.z > 1.6) return 'gate'; const r = spaces.find(([, x0, x1, y0, y1, z0, z1]) => c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1 && c.z >= z0 && c.z <= z1); if (r) return r[0];
+    const at = W.maze.where(c); return at && (CROSS[at].y > 2 || at === 'e0') ? 'heights' : 'passages'; // the air is clearer the further up it gets
+  }
   // Stones that slide out of the way: a shudder, a slow grind, a dead stop
   function shove(S, dt) {
     if (S.t < 0 || S.open === 1) return; S.t += dt; const u = Math.min(1, Math.max(0, (S.t - .35) / 1.7)), k = u ** 1.7, sh = u < 1 ? .012 : 0, far = S.up ? 3.02 : S.w; S.s.position.set((S.up ? 0 : k * far) + (Math.random() - .5) * sh, (S.up ? k * far : 0) + Math.random() * sh * .5, (Math.random() - .5) * sh); quake = Math.max(quake, u < 1 ? .35 : 0);
@@ -472,25 +500,23 @@ async function start() {
     camera.updateMatrixWorld();
     const z = camera.position.z, out = z > -14 && (z > 1 || !trip || STOPS[trip.to].id === 'gate' || z > -6);
     const facing = -camera.matrixWorld.elements[10];
-    const c = camera.position, high = c.y > 7.9 && z < 20 && (spot === 'summit' || c.y > 9), out2 = high || z > 2.5;
-    W.outside.visible = high || z > 3 || (z > -20 && facing > 0 && Math.abs(c.x) < 4); const under0 = c.y > -3.4; W.inside.visible = !high && under0 && (D.gateOpen > 0 || z < 1); W.far.visible = !high && z < -14 && c.x > .5; mine.group.visible = !high && z < -5 && c.x < 5 && (z > -34 || !!car || !!trip?.mine);
-    // The passages are drawn only where one of their mouths could be in sight
-    const M = W.maze; M.group.visible = W.inside.visible && (!!cross || (trip && trip.to === PASS) || (z > -20 && z < 5 && Math.abs(c.x) < 3) || c.x > 19.5 && z > -18 && c.x < 36 || c.x > 19.5 && z < -32.5 && c.x < 36 || z < -40.5 && c.x > -7 && c.x < 20 || (c.x > 1.7 && c.x < 20.5 && z > -15.5) || (c.x > 8 && c.x < 20.5 && z < -33));
-    W.show(camera); // then only what the doorways let through
+    const c = camera.position, high = c.y > 14 && z < 20, out2 = high || z > 2.5, inMine = !!car || !!trip?.mine;
+    W.outside.visible = high || z > 3 || (z > -20 && facing > 0 && Math.abs(c.x) < 4); W.inside.visible = !high && !(inMine && c.y < -3.4) && (D.gateOpen > 0 || z < 1); W.far.visible = !high && z < -5; mine.group.visible = !high && z < -5 && c.x < 5 && (z > -34 || !!car || !!trip?.mine);
+    const M = W.maze; M.group.visible = W.inside.visible; W.show(camera, inMine); // then only what the doorways let through
     // Climbing to the summit takes the sun with it
-    D.setTime(calm ? +high : Math.min(1, Math.max(0, (c.y - 5) / 48)));
+    D.setTime(!out2 ? 0 : calm ? +high : Math.min(1, Math.max(0, (c.y - 5) / 48)));
     // Each room has its own air, and the camera takes a moment to get used to it
-    const next = car || trip?.mine ? (c.y < -1.2 || c.x < -26 ? 'mine' : 'work') : breath(c, high); if (next !== air || first) air = next; mix.toward(air, first || calm ? 1 : damp(out2 ? 2.4 : 2.9, dt)); first = false;
+    const next = inMine ? (c.y < -1.2 || c.x < -26 ? 'mine' : 'work') : breath(c, high); if (next !== air || first) air = next; mix.toward(air, first || calm ? 1 : damp(out2 ? 2.4 : 2.9, dt)); first = false;
     const glum = air === 'hall' || air === 'entry' ? .22 + .78 * hallLit : 1;
     fog.color.copy(mood.fog); fog.density = out2 ? -1 : mood.thick; scene.background = null; renderer.setClearColor(mood.fog);
     hemi.color.copy(mood.sky); hemi.groundColor.copy(mood.ground); hemi.intensity = mood.fill * glum; scene.environment = high ? airTop : out2 ? airGate : airIn; scene.environmentIntensity = mood.env * glum; renderer.toneMappingExposure = 1.15 * (1 - reveal * .3) * (tier === 'low' ? mood.bright : 1);
     if (!trip?.cut && fade) fade = Math.max(0, fade - dt * 2.2); if (fade !== faded) $('cut').style.opacity = faded = fade;
-    if (trip && !trip.mine && !trip.cut) { beam.intensity *= 1 - damp(3, dt); shaft.beam.k.value *= 1 - damp(3, dt); const id = trip.to === PASS ? '' : STOPS[trip.to].id; if (trip.t > .6 && BEAMS[id]) setBeam(id, (trip.t - .6) / .4 * (id === 'hall' ? hallLit : 1)); }
+    if (trip && !trip.mine && !trip.cut) { beam.intensity *= 1 - damp(3, dt); shaft.beam.k.value *= 1 - damp(3, dt); const id = CROSS[trip.end] ? '' : STOPS[trip.to].id; if (trip.t > .6 && BEAMS[id]) setBeam(id, (trip.t - .6) / .4 * (id === 'hall' ? hallLit : 1)); }
     else if (!trip && here && STOPS[here].id === 'hall') setBeam('hall', hallLit);
 
     // A handful of real lights, always at the nearest flames
     kindle(dt); for (const S of W.maze.slabs) shove(S, dt);
-    const near = W.torches.filter(t => t.k > .3 && t.lit > .02 && !(t.passage && (t.hid || !M.group.visible))).map(t => ({ t, d: t.p.distanceToSquared(c) + (tmp.copy(t.p).sub(c).dot(gazeV) < 0 ? 60 : 0) })).sort((a, b) => a.d - b.d).slice(0, lamps.length).map(n => n.t);
+    const near = W.torches.filter(t => t.k > .3 && t.lit > .02 && !t.hid && !(t.passage && !M.group.visible)).map(t => ({ t, d: t.p.distanceToSquared(c) + (tmp.copy(t.p).sub(c).dot(gazeV) < 0 ? 60 : 0) })).sort((a, b) => a.d - b.d).slice(0, lamps.length).map(n => n.t);
     const held = new Set(lamps.map(l => l.userData.t));
     for (const l of lamps) {
       const u = l.userData;
@@ -501,7 +527,7 @@ async function start() {
     camera.getWorldDirection(gazeV);
     // The pointer is a torch too
     const u = here && !trip && (seen || down) ? under() : null, hp = u?.point || u?.wall?.point;
-    if (hp && camera.position.distanceTo(hp) < 22) { W.ink.torch.value.lerp(hp, damp(14, dt)); hand.position.copy(W.ink.torch.value).lerp(camera.position, .09); hand.intensity += (5 - hand.intensity) * damp(5, dt); } else if (cross || trip?.to === PASS && air === 'passages') { hand.position.copy(c).addScaledVector(gazeV, .5); hand.position.y -= .25; hand.intensity += (1.8 * (.93 + Math.sin(time * 9) * .04 + Math.sin(time * 5.3) * .04) - hand.intensity) * damp(4, dt); hand.color.copy(mood.lamp); } // in the passages the visitor carries a light
+    if (hp && camera.position.distanceTo(hp) < 22) { W.ink.torch.value.lerp(hp, damp(14, dt)); hand.position.copy(W.ink.torch.value).lerp(camera.position, .09); hand.intensity += (5 - hand.intensity) * damp(5, dt); } else if (air === 'passages' || air === 'heights') { hand.position.copy(c).addScaledVector(gazeV, .5); hand.position.y -= .25; hand.intensity += (1.8 * (.93 + Math.sin(time * 9) * .04 + Math.sin(time * 5.3) * .04) - hand.intensity) * damp(4, dt); hand.color.copy(mood.lamp); } // in the passages the visitor carries a light
     else hand.intensity *= 1 - damp(4, dt);
     const t = u && !down && seen ? u.thing || (u.block && { label: 'Throw a stone' }) : null;
     if (t !== over) { over = t; view.classList.toggle('hot', !!t); $('tip').hidden = !t; if (t) $('tip').textContent = t.label; }
@@ -513,11 +539,11 @@ async function start() {
     shaft.dust.visible = z < 1 && !high && !calm; shaft.dust.material.uniforms.eye.value.copy(c); shaft.dust.material.uniforms.amb.value.copy(mood.lamp).multiplyScalar(.5);
     for (const b of W.cats) { b.getWorldPosition(at2); if (at2.distanceToSquared(c) < 900 && !calm) { let o = b; while (o && o.visible) o = o.parent; if (!o) moveCat(b, dt, time, c); } } // cats nobody can see hold still
     P.frame(dt); W.coffin.frame(dt, time, calm, P, camera); W.links.frame(dt, time, W.coffin.lift, camera, over, calm); setShine(calm ? -1 : time * .16 % 1.9 - .4);
-    if (W.outside.visible) { D.frame(dt, time, c, calm); W.more.frame(dt, time, c, calm); } M.rooms.visible = true; if (M.group.visible) { M.frame(dt, calm ? 0 : time, c, air === 'passages' ? beam : null, gazeV); if (!calm && cross && Math.random() < dt * .12) sound.drip(); } sound.wind?.(out2 ? .6 : 0);
-    if (!high && z < -5) { if (camera.position.x > 7 && z > -34) W.projects.frame(dt, time); if (c.x < 1 && z < -33) W.den.frame(dt, time); if (camera.position.x > 20 && W.far.visible) flyRoom.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time, calm); } if (doors.length) placeExits();
+    if (W.outside.visible) { D.frame(dt, time, c, calm); W.more.frame(dt, time, c, calm); } M.rooms.visible = true; if (M.group.visible) { M.frame(dt, calm ? 0 : time, c, air === 'passages' || air === 'heights' ? beam : null, gazeV); if (!calm && cross && Math.random() < dt * .12) sound.drip(); } sound.wind?.(out2 ? .6 : 0);
+    if (!high && z < -5) { if (W.cell.projects.visible) W.projects.frame(dt, time); if (!inMine && c.x < 1 && z < -33) W.den.frame(dt, time); if (W.cell.sky.visible) flyRoom.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time, calm); } if (doors.length) placeExits();
     wellRoom.frame(dt, camera, time); stones?.frame(dt, camera); play?.frame(dt, camera, time);
     H.frame(dt, time);
-    const pool = air === 'pool' || cross === 'pool' ? W.maze.water : air === 'well' ? W.water : null; for (const w of [W.water, W.maze.water]) if (w !== pool || tier !== 'high') w.material.uniforms.mirror.value = 0;
+    const pool = air === 'pool' ? W.maze.water : air === 'well' ? W.water : null; for (const w of [W.water, W.maze.water]) if (w !== pool || tier !== 'high') w.material.uniforms.mirror.value = 0;
     if (tier === 'high' && pool) mirror.draw(scene, camera, pool);
     if (tier === 'low') { renderer.setRenderTarget(null); renderer.render(scene, camera); stats = { ...renderer.info.render }; } else stats = post.render(scene, camera, mood, time);
   }
