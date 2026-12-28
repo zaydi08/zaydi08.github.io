@@ -29,7 +29,7 @@ export function makePost(renderer) {
       float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,R=.55,sum=0.;
       for(int i=0;i<12;i++){float f=(float(i)+.5)/12.;float g=a+float(i)*2.3999;vec2 o=vec2(cos(g),sin(g))*sqrt(f)*R/-p.z/vec2(tanX,tanY)*.5;vec3 v=at(u+o)-p;float d=length(v);sum+=max(0.,dot(v,n)/max(d,1e-4)-.12)*smoothstep(R*1.6,R*.2,d);}
       gl_FragColor=vec4(vec3(clamp(1.-sum/12.*2.4,0.,1.)),1.);}`);
-  const last = pass({ map: null, glow: null, shade: null, hasShade: 0, px: V2(), bloom: .1, tint: new THREE.Color(), light: new THREE.Color(), lift: .1, bright: 1, edge: .36, sat: 1.12, contrast: 1.12, time: 0 }, `uniform sampler2D map,glow,shade;uniform vec2 px;uniform vec3 tint,light;uniform float bloom,hasShade,lift,bright,edge,sat,contrast,time;
+  const last = pass({ map: null, glow: null, shade: null, hasShade: 0, px: V2(), bloom: .1, tint: new THREE.Color(), light: new THREE.Color(), lift: .1, bright: 1, edge: .36, sat: 1.12, contrast: 1.2, time: 0 }, `uniform sampler2D map,glow,shade;uniform vec2 px;uniform vec3 tint,light;uniform float bloom,hasShade,lift,bright,edge,sat,contrast,time;
     void main(){vec3 c=texture2D(map,u).rgb;
       if(hasShade>.5){float s=0.;for(int x=0;x<4;x++)for(int y=0;y<4;y++)s+=texture2D(shade,u+(vec2(x,y)-1.5)*px).r;s/=16.;float l=dot(c,vec3(.3,.6,.1));c*=mix(s,1.,smoothstep(.5,2.2,l));}
       c+=texture2D(glow,u).rgb*bloom;

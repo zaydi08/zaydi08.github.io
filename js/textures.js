@@ -5,7 +5,8 @@ let seed = 7;
 export const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 export const pick = a => a[Math.floor(rnd() * a.length)];
 
-export const INK = { red: '#9c2a1b', blue: '#1f4f95', teal: '#1f8f88', gold: '#e2a02a', dark: '#2a1709', cream: '#f0d8a0', green: '#4f7f3a' };
+// Pigments as they look after three thousand years: ochre, Egyptian blue, malachite, orpiment, soot, gypsum
+export const INK = { red: '#8c3322', blue: '#234f86', teal: '#2c7d72', gold: '#c98f35', dark: '#2a1a0e', cream: '#dccaa2', green: '#56743f' };
 export const GLYPHS = [...'𓂀𓀀𓁢𓁟𓅃𓃠𓊝𓆏𓊃𓄿𓇌𓂧𓀁𓀃𓋹𓆓𓅓𓈖𓇳𓊪𓏏𓎛𓃀𓎡𓂋𓆑𓎼𓇋𓅱𓋴𓈙𓐍𓃭𓆼𓅆'];
 
 // Tiling value noise, 0..1
@@ -186,8 +187,18 @@ function chip(c, amount = .34) {
   })();
   g.globalCompositeOperation = 'destination-out';
   for (let x = 0; x < c.width; x += 512) for (let y = 0; y < c.height; y += 512) g.drawImage(n, x, y, 512, 512);
+  // What is left has faded unevenly, cracked, and taken on dust and smoke
+  g.globalCompositeOperation = 'source-atop'; const a = patina(); for (let x = 0; x < c.width; x += 512) for (let y = 0; y < c.height; y += 512) g.drawImage(a, x, y);
   g.globalCompositeOperation = 'source-over';
   return c;
+}
+let aged; function patina() {
+  if (aged) return aged; const n = 512, c = canvas(n), g = c.getContext('2d'), im = g.createImageData(n, n), a = soft(n, 4, layered, .21), b = soft(n, 11, layered, .43), d = soft(n, 7, layered, .71), e = soft(n, 45, single, .15);
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n, y = i / n | 0, crack = (1 - step01(.0, .007, Math.abs(d[i] - .5 + (e[i] - .5) * .05))) * step01(.5, .66, b[i]), brush = grain[(y * 3 & 255) * 256 + (x >> 4 & 255)] - .5, dust = clamp((a[i] - .46) * 2.6 + (b[i] - .5) * .9) * .42 + brush * .07 + (speck(x, y) - .5) * .12, dark = clamp((.46 - a[i]) * 2 + (b[i] - .5) * .5) * .34 + crack * .4, k = i * 4;
+    if (dark > dust) { im.data[k] = 52; im.data[k + 1] = 38; im.data[k + 2] = 26; im.data[k + 3] = clamp(dark) * 255; } else { im.data[k] = 205; im.data[k + 1] = 184; im.data[k + 2] = 150; im.data[k + 3] = clamp(dust) * 255; }
+  }
+  g.putImageData(im, 0, 0); return (aged = c);
 }
 
 // The band that runs round each room, 4 m long and 1 m tall
@@ -237,26 +248,31 @@ export function sign(text, { w = 1024, h = 256, size = 92, color = '#f6d488', bg
 
 function starCeiling() {
   const c = canvas(1024), g = c.getContext('2d');
-  g.fillStyle = '#1c3d74'; g.fillRect(0, 0, 1024, 1024);
-  g.strokeStyle = '#eec25a'; g.lineCap = 'round';
+  g.fillStyle = '#23416a'; g.fillRect(0, 0, 1024, 1024);
+  g.strokeStyle = '#cfae66'; g.lineCap = 'round';
   for (let r = 0; r < 8; r++) for (let i = 0; i < 8; i++) {
     const x = 64 + i * 128 + (r % 2 ? 64 : 0), y = 64 + r * 128, a0 = rnd();
     g.lineWidth = 10;
     for (let k = 0; k < 5; k++) { const a = a0 + k * Math.PI * .4; g.beginPath(); g.moveTo(x % 1024, y); g.lineTo(x % 1024 + Math.cos(a) * 34, y + Math.sin(a) * 34); g.stroke(); }
     g.fillStyle = INK.red; g.beginPath(); g.arc(x % 1024, y, 7, 0, 7); g.fill();
   }
-  const o = canvas(1024), og = o.getContext('2d'); og.fillStyle = '#7d5c38'; og.fillRect(0, 0, 1024, 1024); og.drawImage(chip(c, .3), 0, 0);
+  const o = canvas(1024), og = o.getContext('2d'); og.fillStyle = '#8b7455'; og.fillRect(0, 0, 1024, 1024); og.drawImage(chip(c, .3), 0, 0);
   const t = texture(o); t.repeat.setScalar(1 / 4); return t;
 }
 
 function columnPaint() {
   const c = canvas(1024, 1024), g = c.getContext('2d');
-  g.fillStyle = '#c79a5c'; g.fillRect(0, 0, 1024, 1024);
+  g.fillStyle = '#c9b189'; g.fillRect(0, 0, 1024, 1024);
   const band = (y, h, s) => { g.fillStyle = s; g.fillRect(0, y, 1024, h); };
   [[0, INK.blue], [26, INK.gold], [44, INK.red], [70, INK.gold], [88, INK.teal]].forEach(([y, s]) => { band(300 + y, 20, s); band(860 + y, 20, s); });
   for (let i = 0; i < 16; i++) { g.fillStyle = [INK.teal, INK.blue][i % 2]; g.beginPath(); g.moveTo(i * 64, 290); g.quadraticCurveTo(i * 64 + 4, 80, i * 64 + 32, 20); g.quadraticCurveTo(i * 64 + 60, 80, i * 64 + 64, 290); g.fill(); g.fillStyle = INK.gold; g.fillRect(i * 64 + 29, 110, 6, 180); }
   for (let i = 0; i < 8; i++) for (let r = 0; r < 4; r++) g.drawImage(glyph(pick(GLYPHS), pick([INK.red, INK.blue, INK.teal])), i * 128 + 10, 420 + r * 108, 104, 104);
-  return texture(chip(c, .22));
+  // The figures are cut into the stone and then painted, so the picture and its relief come from the same drawing
+  const p = chip(c, .3).getContext('2d').getImageData(0, 0, 1024, 1024).data, a = soft(1024, 12, layered, .33), b = soft(1024, 40, layered, .52);
+  return surface(1024, 1, 9, (i, x, y, o) => {
+    const k = i * 4, on = p[k + 3] / 255, l = (p[k] * .3 + p[k + 1] * .6 + p[k + 2] * .1) / 255, s = .78 + a[i] * .22 + (b[i] - .5) * .22 + (speck(x, y) - .5) * .08, line = step01(.34, .12, l) * on;
+    o[0] = a[i] * .12 + b[i] * .1 + on * .1 - line * .3 - step01(.7, .4, l) * on * .07 + speck(x, y) * .012; o[1] = p[k] * on * (.8 + s * .2) + 198 * s * (1 - on); o[2] = p[k + 1] * on * (.8 + s * .2) + 174 * s * (1 - on); o[3] = p[k + 2] * on * (.8 + s * .2) + 138 * s * (1 - on); o[4] = .84 + (b[i] - .5) * .2; o[5] = 1 - line * .35;
+  });
 }
 
 export function glow(stops = [[0, '#fff'], [.12, '#ffffffd0'], [.3, '#ffffff58'], [.6, '#ffffff14'], [1, '#fff0']]) {

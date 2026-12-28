@@ -43,7 +43,7 @@ export function makeMaterials(T) {
     stone: weather(std(wear(T.plain)), T, 'loose'), block: weather(std(wear(T.outer)), T, 'loose'), wallOut: weather(std(wear(T.wall, { flatShading: true })), T, 'loose'),
     basalt: std(wear(T.granite, { normalScale: n(.4) })), lapis: std(wear(T.blue, { normalScale: n(.4) })),
     gold: std(wear(T.gold, { metalness: 1, emissive: 0x3a2208, emissiveIntensity: .2, normalScale: n(.8) })), bronze: std(wear(T.bronze, { metalness: .72 })),
-    red: std({ color: 0x8c3a28, roughness: .72, normalMap: T.plain.normalMap, normalScale: n(.5) }), column: std({ map: T.column, roughness: .88, normalMap: T.wall.normalMap, normalScale: n(.35) }), wood: std(wear(T.wood)),
+    red: std({ color: 0x8c3a28, roughness: .72, normalMap: T.plain.normalMap, normalScale: n(.5) }), column: std(wear(T.column)), wood: std(wear(T.wood)),
   };
 }
 
@@ -64,11 +64,11 @@ export function makeSurroundings(renderer, sky) {
 // ---------- Rooms' moods ----------
 // sky and ground: the cool light that fills the shadows. lamp: the colour of the flames. fog, thick: the air.
 // shade: what the darkest parts lean toward. Every room keeps warm flames against cool shadow.
-const M = o => ({ sky: 0x8fa9d8, ground: 0x4d3a2c, fill: .42, fog: 0x140c08, thick: .021, lamp: 0xffb878, lamps: 1, env: .5, shade: 0x0d1626, light: 0xfff6ea, lift: .07, bright: 1, bloom: 1, ...o });
+const M = o => ({ sky: 0x8fa9d8, ground: 0x4d3a2c, fill: .36, fog: 0x140c08, thick: .021, lamp: 0xffb878, lamps: 1, env: .5, shade: 0x0d1626, light: 0xfff6ea, lift: .07, bright: 1, bloom: 1, ...o });
 export const MOODS = {
   gate: M({ sky: 0xa9c0e0, ground: 0x8a7256, fill: 1, fog: 0xc9bca6, env: .55, shade: 0x1b2636, light: 0xfff4e4, bright: 1.02 }),
   summit: M({ sky: 0x8d9cc0, ground: 0x6e5644, fill: .9, fog: 0xa88a70, env: .6, shade: 0x1c2233, light: 0xffeedb, bright: 1 }),
-  entry: M({ fill: .3 }), hall: M({ fill: .46 }), projects: M({ fill: .44, sky: 0x86a0dc }),
+  entry: M({ fill: .3 }), hall: M({ fill: .36 }), projects: M({ fill: .36, sky: 0x86a0dc }),
   well: M({ sky: 0x4fc4d8, ground: 0x145a66, fill: .62, fog: 0x04161c, lamp: 0xffb074, lamps: .62, shade: 0x032a38, light: 0xe2f4f0, env: .45 }),
   stones: M({ sky: 0x9ab0d4, fill: .44, lamp: 0xffbb7e }), sky: M({ sky: 0x7f93d8, fill: .5, ground: 0x5e4630, fog: 0x100c14 }),
   work: M({ sky: 0x8ea4c4, fill: .42, lamps: .95 }), mine: M({ sky: 0x5a7fa8, ground: 0x2c2620, fill: .34, fog: 0x080a0e, thick: .03, lamp: 0xffac66, shade: 0x0a1822, env: .4 }),
