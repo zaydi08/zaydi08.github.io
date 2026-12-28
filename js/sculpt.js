@@ -7,7 +7,7 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = v => v < 0 ? 0 : v > 1 ? 1 : 
 // Lumps. All take { k: how softly it joins what is there, cut: carve instead of add, color: [r, g, b] 0..1 linear, fur: metres, comb: [x, y, z] }
 export const limb = (a, b, r0, r1 = r0, o = {}) => ({ a, b, r0, r1, k: .05, ...o }); // a tapered rod between two points
 export const lump = (c, r, o = {}) => ({ c, r: Array.isArray(r) ? r : [r, r, r], k: .05, ...o, m: o.turn && new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...o.turn))).transpose().elements }); // an ellipsoid, `turn` in radians
-export const both = (...parts) => parts.flat(9).flatMap(p => { const f = v => v && [-v[0], v[1], v[2]]; return [p, p.c ? { ...lump(f(p.c), p.r, { ...p, turn: p.turn && [p.turn[0], -p.turn[1], -p.turn[2]], comb: f(p.comb) }) } : { ...p, a: f(p.a), b: f(p.b), comb: f(p.comb) }]; }); // the part and its mirror image
+export const both = (...parts) => parts.flat(9).flatMap(p => { const f = v => v && [-v[0], v[1], v[2]]; return [p, p.c ? { ...lump(f(p.c), p.r, { ...p, c: f(p.c), turn: p.turn && [p.turn[0], -p.turn[1], -p.turn[2]], comb: f(p.comb) }) } : { ...p, a: f(p.a), b: f(p.b), comb: f(p.comb) }]; }); // the part and its mirror image
 
 function reach(p, x, y, z) {
   if (p.c) {
