@@ -3,7 +3,7 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-28 00:55 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2026-12-28 01:30 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline origin/main..origin/<branch>` for both branches below, and trust git over this file.
 
 ## What Zayd wants
@@ -22,11 +22,11 @@ Both jobs are finished on their branches and waiting for Zayd to say whether the
 | | Architecture | Graphics |
 |---|---|---|
 | Branch | `claude/project-thread-i0vtuk` | `claude/project-thread-38c6n8` |
-| Last commit seen | `dd518db`, finished, open as [PR 6](https://github.com/zaydi08/zaydi08.github.io/pull/6) | `20272aa`, finished, open as [PR 5](https://github.com/zaydi08/zaydi08.github.io/pull/5) |
+| Last commit seen | `4c969c6`, finished, open as [PR 6](https://github.com/zaydi08/zaydi08.github.io/pull/6) | `4c969c6`, finished, open as [PR 5](https://github.com/zaydi08/zaydi08.github.io/pull/5) |
 | Tested | Yes, by its author with software rendering | Yes, by its author with software rendering |
 
-`main` is at `c4552c3`, which is the live site. **PR 6 contains all of PR 5**, so merging PR 6 puts both live and PR 5 then needs no
-merge of its own. Neither is approved yet: Zayd has been asked, and an earlier OK covered only the first cinematic update.
+`main` is at `c4552c3`, which is the live site. **PR 5 and PR 6 are now the same commit**, with the tunnels and the graphics
+in both, so merging either one puts everything live and the other needs no merge of its own. Neither is approved yet: Zayd has been asked, and an earlier OK covered only the first cinematic update.
 
 **Next steps for the whole site, in order:**
 
@@ -39,7 +39,7 @@ merge of its own. Neither is approved yet: Zayd has been asked, and an earlier O
 
 Done and live: the cinematic look, the first (flat) winding passages, and the fix for the freeze on the first walk in.
 
-Done on the branch, not live until PR 6 is merged:
+Done on the branch, not live until PR 5 or PR 6 is merged:
 
 - `js/route.js`: the new plan. `ROOMS` lists every room and how far it moves (`at`: Flyover 6.4 m up, physics 6.4 m down,
   WikiPulse 9.6 m down, the court 9.6 m down). It also holds the camera points, the tunnels with their stairs and slopes, `DOORS`,
@@ -49,7 +49,6 @@ Done on the branch, not live until PR 6 is merged:
 - `js/maze.js`: every tunnel, stair and ramp, a tall gallery, and the painted signs that lead to each room.
 - `js/world.js`, `js/sight.js`, `js/main.js`, `js/play.js`: joined to the new plan, with new stops for music, math, library, quotes,
   facts and the court. Hidden rooms appear on the map once they are found.
-- Graphics from `20272aa`, merged in.
 
 Checked at 960x600 and 390x844: all 117 tunnel ways, the signs, Next and Back, the map, direct links, all demos, sound, reduced motion
 and the plain page. The site is 5.1 MB in total.
@@ -67,7 +66,7 @@ Done on the branch, not live until PR 5 or PR 6 is merged:
 - Sarcophagus with a human face, worn mine cart, timber and metal.
 - Limestone, aged paint, carved columns, warmer-white flames, natural light and a film-like tone.
 
-Building the scene took about 1.8 seconds longer than before on a slow test machine.
+The first version built the scene about 1.8 seconds slower on a slow test machine. `4c969c6` models the animals about twice as fast.
 
 ## Who owns which files
 
