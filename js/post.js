@@ -1,12 +1,13 @@
 // The last step before the screen: glow around anything brighter than white, soft shade in the corners of
 // things (best computers only), a gentle grade and a vignette. The picture stays in linear light until the
-// very end, where three.js applies the same ACES curve it uses when drawing straight to the screen.
+// very end, where three.js applies the same film curve it uses when drawing straight to the screen.
 import * as THREE from '../lib/three.module.min.js';
 
 const VERT = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', LEVELS = 5;
 const pass = (uniforms, fragmentShader, ex) => new THREE.ShaderMaterial({ uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])), vertexShader: VERT, fragmentShader: 'varying vec2 u;\n' + fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...ex });
 
 export function makePost(renderer) {
+  renderer.toneMapping = THREE.AgXToneMapping; // rolls bright flames off to white the way film does, instead of to flat orange
   const V2 = () => new THREE.Vector2(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), stage = new THREE.Scene(); quad.frustumCulled = false; stage.add(quad);
   const half = (w, h) => new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: THREE.HalfFloatType, depthBuffer: false });
   // On a small screen the glow starts from a quarter of the size, which saves two passes nobody would miss
@@ -28,16 +29,16 @@ export function makePost(renderer) {
       float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283,R=.55,sum=0.;
       for(int i=0;i<12;i++){float f=(float(i)+.5)/12.;float g=a+float(i)*2.3999;vec2 o=vec2(cos(g),sin(g))*sqrt(f)*R/-p.z/vec2(tanX,tanY)*.5;vec3 v=at(u+o)-p;float d=length(v);sum+=max(0.,dot(v,n)/max(d,1e-4)-.12)*smoothstep(R*1.6,R*.2,d);}
       gl_FragColor=vec4(vec3(clamp(1.-sum/12.*2.4,0.,1.)),1.);}`);
-  const last = pass({ map: null, glow: null, shade: null, hasShade: 0, px: V2(), bloom: .1, tint: new THREE.Color(), light: new THREE.Color(), lift: .1, bright: 1, edge: .5, time: 0 }, `uniform sampler2D map,glow,shade;uniform vec2 px;uniform vec3 tint,light;uniform float bloom,hasShade,lift,bright,edge,time;
+  const last = pass({ map: null, glow: null, shade: null, hasShade: 0, px: V2(), bloom: .1, tint: new THREE.Color(), light: new THREE.Color(), lift: .1, bright: 1, edge: .36, sat: 1.12, contrast: 1.2, time: 0 }, `uniform sampler2D map,glow,shade;uniform vec2 px;uniform vec3 tint,light;uniform float bloom,hasShade,lift,bright,edge,sat,contrast,time;
     void main(){vec3 c=texture2D(map,u).rgb;
       if(hasShade>.5){float s=0.;for(int x=0;x<4;x++)for(int y=0;y<4;y++)s+=texture2D(shade,u+(vec2(x,y)-1.5)*px).r;s/=16.;float l=dot(c,vec3(.3,.6,.1));c*=mix(s,1.,smoothstep(.5,2.2,l));}
       c+=texture2D(glow,u).rgb*bloom;
-      float l=dot(c,vec3(.2126,.7152,.0722));c+=tint*lift*exp(-l*7.);c*=mix(vec3(1.),light,smoothstep(.05,.9,l))*bright;c=mix(vec3(l),c,1.05);
+      float l=dot(c,vec3(.2126,.7152,.0722));c+=tint*lift*exp(-l*7.);c*=mix(vec3(1.),light,smoothstep(.05,.9,l))*bright;c=mix(vec3(l),c,sat);c=max(c,0.);c=.18*pow(c/.18,vec3(contrast));
       vec2 q=(u-vec2(.5,.52))*vec2(1.,.92);c*=1.-edge*smoothstep(.12,.62,dot(q,q)*1.35);
       gl_FragColor=vec4(max(c,0.),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(time)*61.,vec2(.06711056,.00583715))))-.5)/200.;}`, { toneMapped: true });
+      gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(time)*61.,vec2(.06711056,.00583715))))-.5)*.016;}`, { toneMapped: true });
 
   const draw = (m, to, keep) => { quad.material = m; renderer.setRenderTarget(to); renderer.autoClear = !keep; renderer.render(stage, lens); renderer.autoClear = true; };
   function free() { main?.depthTexture?.dispose(); main?.dispose(); shade?.dispose(); chain.forEach(t => t.dispose()); main = shade = null; chain = []; }
