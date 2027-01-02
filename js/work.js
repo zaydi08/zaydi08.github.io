@@ -21,16 +21,16 @@ export function buildWork({ T, M, scene, inside: tomb, mesh, box, decal, touch, 
 
   // ---------- The yard ----------
   // The line map: tap a stop to ride straight to it
-  const NAMES = [['Stray Studios', 'Freelance'], ['Pulsar', 'SWE intern'], ['CS 128', 'Teaching assistant'], ['Coming next', 'Still digging']];
+  const NAMES = [['CS 128', 'Teaching assistant'], ['Pulsar', 'SWE intern'], ['Still digging', 'End of the line']];
   const board = (() => {
     const c = canvas(1500, 700), g = c.getContext('2d'); g.fillStyle = INK.cream; g.fillRect(0, 0, 1500, 700); 
     g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '84px Bevan'; g.fillText('The work line', 750, 170);
-    g.strokeStyle = INK.red; g.lineWidth = 20; g.beginPath(); g.moveTo(230, 350); g.lineTo(930, 350); g.stroke(); g.setLineDash([26, 26]); g.beginPath(); g.moveTo(945, 350); g.lineTo(1270, 350); g.stroke(); g.setLineDash([]);
-    NAMES.forEach(([a, b], i) => { const x = 230 + i * 347; g.beginPath(); g.arc(x, 350, 34, 0, 7); g.fillStyle = i === 3 ? INK.gold : INK.cream; g.fill(); g.lineWidth = 14; g.strokeStyle = INK.dark; g.stroke(); g.fillStyle = INK.dark; g.font = '45px Bevan'; g.fillText(a, x, 470); g.font = '42px Zilla'; g.fillText(b, x, 526); });
+    g.strokeStyle = INK.red; g.lineWidth = 20; g.beginPath(); g.moveTo(260, 350); g.lineTo(750, 350); g.stroke(); g.setLineDash([26, 26]); g.beginPath(); g.moveTo(765, 350); g.lineTo(1240, 350); g.stroke(); g.setLineDash([]);
+    NAMES.forEach(([a, b], i) => { const x = 260 + i * 490; g.beginPath(); g.arc(x, 350, 34, 0, 7); g.fillStyle = i === 2 ? INK.gold : INK.cream; g.fill(); g.lineWidth = 14; g.strokeStyle = INK.dark; g.stroke(); g.fillStyle = INK.dark; g.font = '45px Bevan'; g.fillText(a, x, 470); g.font = '42px Zilla'; g.fillText(b, x, 526); });
     return texture(c, { repeat: false });
   })();
   const map = new THREE.Group(); map.position.set(-4.05, 2.75, BACK); inside.add(map); const painted = decal(board, 4.1, 1.92, 0, 0, .06, 0, map, { transparent: false }); for (const k of [-1, 1]) { slab(4.34, .14, .13, mine.wood, 0, k * 1.0, .05, map, .025); slab(.14, 1.9, .13, mine.wood, k * 2.1, 0, .05, map, .025); for (const j of [-1, 1]) { slab(.26, .26, .025, M.bronze, k * 2.1, j * 1.0, .12, map, .008); mesh(new THREE.SphereGeometry(.03, 10, 7), M.gold, k * 2.1, j * 1.0, .135, map); } } fuse(map, [painted]);
-  NAMES.forEach(([a], i) => { hit(.92, 1.3, .1, -4.05 - 1.42 + i * .948, 2.6, BACK + .12, inside, `Ride to ${a}`, 'ride', [map]).userData.i = i + 1; });
+  NAMES.forEach(([a], i) => { hit(.92, 1.3, .1, -4.05 + (i - 1) * 1.339, 2.6, BACK + .12, inside, `Ride to ${a}`, 'ride', [map]).userData.i = i + 1; });
   const deck = mine.cart; hit(1.5, 1.9, 2.1, 0, .9, 0, deck, 'Hop in', 'ride', [mine.body]).userData.i = 1;
   // A buffer at the near end of the rails, and a cat who runs the station
     const bolt = ring([[.026, -.008], [.026, 0], [.017, .002], [.016, .012], [0, .014]], 6).rotateX(Math.PI / 2);
@@ -77,24 +77,25 @@ export function buildWork({ T, M, scene, inside: tomb, mesh, box, decal, touch, 
   const mile = (n, when, x, z, ry, g) => { const q = new THREE.Group(); q.position.set(x, 0, z); q.rotation.y = ry; g.add(q); slab(.95, 1.22, .2, M.stone, 0, .61, 0, q, .035); slab(1.08, .12, .32, M.stone, 0, .06, 0, q, .03); slab(1.03, .08, .26, M.stone, 0, 1.24, 0, q, .025); for (const k of [-1, 1]) { slab(.92, .03, .03, M.gold, 0, .82 + k * .325, .105, q, .008); slab(.03, .66, .03, M.gold, k * .435, .82, .105, q, .008); } const t = dates(when, n); decal(t, .84, .62, 0, .82, .105, 0, q, { transparent: false, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .45 }); };
 
   const stud = new THREE.SphereGeometry(.022, 8, 6), settle = (g, ...keep) => fuse(g, [...cats, ...keep]);
-  // Stop 1, Stray Studios: a market stall selling websites, run by strays
-  const stall = stop(1), crate = (w, x, y, z, ry) => { const c = new THREE.Group(); c.position.set(x, y, z); c.rotation.y = ry; stall.add(c); slab(w * .94, w * .94, w * .94, dark, 0, w / 2, 0, c, .005); for (const f of [0, 1, 2, 3]) { const s = new THREE.Group(); s.rotation.y = f * Math.PI / 2; c.add(s); for (let i = 0; i < 4; i++) wood(w * .98, w / 4 - .012, .025, 0, w * (i + .5) / 4, w / 2 - .02, s, .006); for (const k of [-1, 1]) wood(.07, w, .03, k * (w / 2 - .035), w / 2, w / 2, s, .008); } for (let i = 0; i < 4; i++) wood(w / 4 - .01, .025, w, w * (i + .5) / 4 - w / 2, w - .005, 0, c, .006); return c; };
-  const dark = std({ color: 0x140c07, roughness: 1 });
-  for (let i = 0; i < 9; i++) wood(.29, .8, .05, -1.2 + i * .3, .46, .33, stall, .01); slab(2.7, .8, .6, dark, 0, .44, 0, stall, .01); for (const y of [.12, .78]) { slab(2.8, .075, .05, M.bronze, 0, y, .365, stall, .012); for (let i = 0; i < 9; i++) mesh(stud, M.gold, -1.2 + i * .3, y, .392, stall).castShadow = false; } slab(2.95, .09, .95, M.stone, 0, .945, .03, stall, .028);
-  for (const x of [-1.35, 1.35]) for (const z of [-.75, .4]) wood(.1, 2.36, .1, x, 1.18, z, stall, .015); for (const [y, z] of [[2.36, .4], [2.52, -.75]]) wood(2.95, .08, .08, 0, y, z, stall);
-  // The awning: heavy cloth that sags between its poles, with a scalloped hem
-  { const c = canvas(576, 64), g = c.getContext('2d'); for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#c9b48a' : '#74261b'; g.fillRect(i * 64, 0, 64, 64); g.fillStyle = '#0002'; g.fillRect(i * 64, 0, 2, 64); } for (let i = 0; i < 90; i++) { const x = i * 131 % 576, y = i * 47 % 64, r = 6 + i * 7 % 26, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, i % 3 ? '#3a281818' : '#fff4d814'); q.addColorStop(1, '#3a281800'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } { const q = g.createLinearGradient(0, 0, 0, 22); q.addColorStop(0, '#2a1a0e88'); q.addColorStop(1, '#2a1a0e00'); g.fillStyle = q; g.fillRect(0, 0, 576, 22); } for (let y = 0; y < 64; y += 2) { g.fillStyle = y % 4 ? '#00000012' : '#ffffff10'; g.fillRect(0, y, 576, 1); }
-    const nx = 72, rows = [], p = [], u = [], ix = []; for (let j = 0; j <= 14; j++) { const t = j / 10, hem = Math.max(0, j - 10) / 4; for (let i = 0; i <= nx; i++) { const x = (i / nx - .5) * 3.06, sag = Math.sin(Math.min(1, t) * Math.PI) * .085 * (.55 + .45 * Math.abs(Math.cos(i / nx * Math.PI))) + (hem ? 0 : Math.sin(i / nx * Math.PI * 9) ** 2 * .012 * Math.min(1, t)), drop = hem * (.13 + .11 * Math.abs(Math.sin(i / nx * Math.PI * 9))); p.push(x * (1 - .012 * Math.sin(Math.min(1, t) * Math.PI)), 2.6 - Math.min(1, t) * .23 - sag - drop, -.92 + Math.min(1, t) * 1.55 + hem * .035 + (hem ? Math.sin(i / nx * Math.PI * 18) * .012 * hem : 0)); u.push(i / nx, t); if (i && j) { const b = j * (nx + 1) + i; ix.push(b, b - nx - 1, b - 1, b - 1, b - nx - 1, b - nx - 2); } } }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); q.setIndex(ix); q.computeVertexNormals(); mesh(q, std({ map: texture(c), roughness: .95, side: THREE.DoubleSide, normalMap: T.wood.normalMap, normalScale: new THREE.Vector2(.25, .25) }), 0, 0, 0, stall); }
-  // Five websites on the counter, painted on one sheet
-  const sheet = canvas(2100, 320), sg = sheet.getContext('2d'); [INK.red, INK.blue, INK.teal, INK.gold, INK.green].forEach((accent, n) => { const g = sg; g.save(); g.translate(n * 420, 0); g.fillStyle = INK.cream; g.fillRect(0, 0, 420, 320); g.fillStyle = INK.dark; g.fillRect(0, 0, 420, 44); g.fillStyle = accent; g.fillRect(26, 70, 368, 110); g.fillStyle = INK.dark; for (let i = 0; i < 3; i++) g.fillRect(26 + i * 128, 206, 112, 60 + (i + n) % 3 * 14); g.restore(); });
-  const pages = std({ map: texture(sheet, { repeat: false }), roughness: .7 }); for (let i = 0; i < 5; i++) { const q = new THREE.Group(); q.position.set(-1.06 + i * .53, 1.2, .2); q.rotation.x = -.3; stall.add(q); slab(.5, .39, .03, mine.wood, 0, 0, -.02, q, .008); const g = new THREE.PlaneGeometry(.45, .34), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setX(k, (u.getX(k) + i) / 5); mesh(g, pages, 0, 0, .002, q); wood(.03, .3, .03, 0, -.03, -.09, q).rotation.x = .55; }
-  frame4(2.8, .9, 0, 3.1, .34, stall); for (const x of [-1.1, 1.1]) wood(.09, .5, .09, x, 2.5, .3, stall); decal(sign('Stray Studios', { w: 1000, h: 320, size: 112, sub: 'Freelance web developer', bg: '#2a1709' }), 2.8, .9, 0, 3.1, .34, 0, stall, { transparent: false });
-  pet(.5, -.1, .98, -.5, .1, stall); pet(.55, -2.1, 0, .5, .5, stall); pet(.42, 2, .5, -.1, -.4, stall); crate(.68, 2, 0, -.1, -.08).scale.y = .74; crate(.62, 2.75, 0, -.5, .4);
-  bowl(-2.6, -.6, stall); bowl(3.1, .6, stall); mile('to now', 'Jan 2026', -1.9, 1.75, .25, stall);
-  hit(3.4, 3.6, 2.2, 0, 1.8, -.1, stall, 'Stray Studios', 'stray-studios');
-
-  settle(stall);
+  const chalk = std({ color: 0xf3ead2, roughness: 1 });
+  // Stop 1, CS 128: a lesson on pointers
+  const room = stop(1), slate = (() => {
+    // The chalk is written on its own sheet, thinned by the grain of the slate, then laid over old smudges
+    const c = canvas(1400, 800), b = c.getContext('2d'), sheet = canvas(1400, 800), g = sheet.getContext('2d'); b.fillStyle = '#1c2c28'; b.fillRect(0, 0, 1400, 800); b.lineCap = 'round';
+    for (let i = 0; i < 46; i++) { const x = 100 + (i * 397) % 1200, y = 60 + (i * 211) % 680, r = b.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, '#dfe8dc0e'); r.addColorStop(1, '#dfe8dc00'); b.save(); b.translate(x, y); b.rotate(-.35 + i % 5 * .1); b.scale(150 + i % 4 * 60, 42); b.fillStyle = r; b.fillRect(-1, -1, 2, 2); b.restore(); }
+    g.fillStyle = '#f3ead2'; g.font = '84px Bevan'; g.fillText('CS 128', 90, 150); g.font = '46px Zilla'; g.fillText('Teaching assistant, University of Illinois', 90, 215);
+    g.font = '600 56px monospace'; ['Tomb* tomb = nullptr;', 'tomb->open();'].forEach((l, i) => g.fillText(l, 90, 350 + i * 84));
+    g.fillStyle = '#f2a98f'; g.fillText('// Segmentation fault', 90, 540); g.fillText('// (tomb dumped)', 90, 612);
+    g.strokeStyle = '#f3ead2'; g.lineWidth = 7; g.strokeRect(1010, 330, 270, 120); g.beginPath(); g.moveTo(1145, 450); g.lineTo(1145, 600); g.moveTo(1110, 560); g.lineTo(1145, 605); g.lineTo(1180, 560); g.stroke(); g.fillStyle = '#f3ead2'; g.font = '46px Zilla'; g.textAlign = 'center'; g.fillText('tomb', 1145, 405); g.fillText('nothing here', 1145, 665);
+    const im = g.getImageData(0, 0, 1400, 800); let q = 9; for (let k = 3; k < im.data.length; k += 4) if (im.data[k]) { q = q * 16807 % 2147483647; im.data[k] *= .74 + .26 * Math.min(1, (q & 255) / 150); } g.putImageData(im, 0, 0); b.globalAlpha = .14; b.filter = 'blur(5px)'; b.drawImage(sheet, 3, 2); b.filter = 'none'; b.globalAlpha = 1; b.drawImage(sheet, 0, 0);
+    return texture(c, { repeat: false });
+  })();
+  const lesson = decal(slate, 4.1, 2.34, 0, 2.62, -1.1, 0, room, { transparent: false, roughness: .82, emissive: 0xffffff, emissiveMap: slate, emissiveIntensity: .25 }); touch(lesson, 'CS 128', 'cs-128').userData.of = [lesson]; frame4(4.02, 2.26, 0, 2.62, -1.12, room, mine.wood, .12);
+  slab(3.6, .05, .16, mine.wood, 0, 1.36, -1, room, .012); for (let i = 0; i < 4; i++) { const k = mesh(new THREE.CylinderGeometry(.016, .016, .11 + i % 2 * .03, 8), chalk, .5 + i * .17, 1.4, -.98 + i % 2 * .03, room); k.rotation.set(0, i * .7, Math.PI / 2); } slab(.24, .07, .1, scarlet, -.9, 1.42, -.98, room, .015); slab(.24, .03, .1, mine.wood, -.9, 1.47, -.98, room, .01);
+  for (const x of [-1.8, 1.8]) { wood(.14, 1.62, .14, x, .81, -1.2, room, .02); wood(.1, 1.3, .1, x, .55, -1.5, room).rotation.x = .42; slab(.17, .1, .17, mine.iron, x, .05, -1.2, room); }
+  const navy = cloth(0x1c3f80); [[-1.15, .55, 2.95], [0, .75, 3.3], [1.15, .55, -2.9]].map(([x, z, ry]) => { const c = x ? scarlet : navy; slab(.66, .2, .66, c, x, .11, z, room, .085); for (const y of [.075, .15]) { const e = mesh(new THREE.TorusGeometry(.43, .012, 5, 4), M.gold, x, y, z, room); e.rotation.set(Math.PI / 2, 0, Math.PI / 4); e.castShadow = false; } return pet(.56, x, .215, z, ry, room); });
+  pet(.85, 2.75, 0, -.6, -.5, room); // office hours
+  bowl(-3.3, -.7, room); bowl(3.9, .4, room, .9, 1.1); mile('to now', 'Dec 2026', -2.3, 1.6, .25, room); settle(room);
 
   // Stop 2, Pulsar Microelectronics: a meeting room that can't be booked twice, and a heap of offer letters
   const meet = stop(2);
@@ -118,29 +119,9 @@ export function buildWork({ T, M, scene, inside: tomb, mesh, box, decal, touch, 
   hit(2.8, 3.2, 2.4, 0, 1.6, -.6, meet, 'Pulsar Microelectronics', 'pulsar'); settle(wall); settle(post); settle(meet, wall, post);
   hit(2, 2, .5, 0, 1.6, .1, wall, 'Pulsar Microelectronics', 'pulsar'); hit(1.5, 1.8, 1, 2.62, .9, -.25, meet, 'Pulsar Microelectronics', 'pulsar', [post]);
 
-  const chalk = std({ color: 0xf3ead2, roughness: 1 });
-  // Stop 3, CS 128: a lesson on pointers
-  const room = stop(3), slate = (() => {
-    // The chalk is written on its own sheet, thinned by the grain of the slate, then laid over old smudges
-    const c = canvas(1400, 800), b = c.getContext('2d'), sheet = canvas(1400, 800), g = sheet.getContext('2d'); b.fillStyle = '#1c2c28'; b.fillRect(0, 0, 1400, 800); b.lineCap = 'round';
-    for (let i = 0; i < 46; i++) { const x = 100 + (i * 397) % 1200, y = 60 + (i * 211) % 680, r = b.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, '#dfe8dc0e'); r.addColorStop(1, '#dfe8dc00'); b.save(); b.translate(x, y); b.rotate(-.35 + i % 5 * .1); b.scale(150 + i % 4 * 60, 42); b.fillStyle = r; b.fillRect(-1, -1, 2, 2); b.restore(); }
-    g.fillStyle = '#f3ead2'; g.font = '84px Bevan'; g.fillText('CS 128', 90, 150); g.font = '46px Zilla'; g.fillText('Teaching assistant, University of Illinois', 90, 215);
-    g.font = '600 56px monospace'; ['Tomb* tomb = nullptr;', 'tomb->open();'].forEach((l, i) => g.fillText(l, 90, 350 + i * 84));
-    g.fillStyle = '#f2a98f'; g.fillText('// Segmentation fault', 90, 540); g.fillText('// (tomb dumped)', 90, 612);
-    g.strokeStyle = '#f3ead2'; g.lineWidth = 7; g.strokeRect(1010, 330, 270, 120); g.beginPath(); g.moveTo(1145, 450); g.lineTo(1145, 600); g.moveTo(1110, 560); g.lineTo(1145, 605); g.lineTo(1180, 560); g.stroke(); g.fillStyle = '#f3ead2'; g.font = '46px Zilla'; g.textAlign = 'center'; g.fillText('tomb', 1145, 405); g.fillText('nothing here', 1145, 665);
-    const im = g.getImageData(0, 0, 1400, 800); let q = 9; for (let k = 3; k < im.data.length; k += 4) if (im.data[k]) { q = q * 16807 % 2147483647; im.data[k] *= .74 + .26 * Math.min(1, (q & 255) / 150); } g.putImageData(im, 0, 0); b.globalAlpha = .14; b.filter = 'blur(5px)'; b.drawImage(sheet, 3, 2); b.filter = 'none'; b.globalAlpha = 1; b.drawImage(sheet, 0, 0);
-    return texture(c, { repeat: false });
-  })();
-  const lesson = decal(slate, 4.1, 2.34, 0, 2.62, -1.1, 0, room, { transparent: false, roughness: .82, emissive: 0xffffff, emissiveMap: slate, emissiveIntensity: .25 }); touch(lesson, 'CS 128', 'cs-128').userData.of = [lesson]; frame4(4.02, 2.26, 0, 2.62, -1.12, room, mine.wood, .12);
-  slab(3.6, .05, .16, mine.wood, 0, 1.36, -1, room, .012); for (let i = 0; i < 4; i++) { const k = mesh(new THREE.CylinderGeometry(.016, .016, .11 + i % 2 * .03, 8), chalk, .5 + i * .17, 1.4, -.98 + i % 2 * .03, room); k.rotation.set(0, i * .7, Math.PI / 2); } slab(.24, .07, .1, scarlet, -.9, 1.42, -.98, room, .015); slab(.24, .03, .1, mine.wood, -.9, 1.47, -.98, room, .01);
-  for (const x of [-1.8, 1.8]) { wood(.14, 1.62, .14, x, .81, -1.2, room, .02); wood(.1, 1.3, .1, x, .55, -1.5, room).rotation.x = .42; slab(.17, .1, .17, mine.iron, x, .05, -1.2, room); }
-  const navy = cloth(0x1c3f80); [[-1.15, .55, 2.95], [0, .75, 3.3], [1.15, .55, -2.9]].map(([x, z, ry]) => { const c = x ? scarlet : navy; slab(.66, .2, .66, c, x, .11, z, room, .085); for (const y of [.075, .15]) { const e = mesh(new THREE.TorusGeometry(.43, .012, 5, 4), M.gold, x, y, z, room); e.rotation.set(Math.PI / 2, 0, Math.PI / 4); e.castShadow = false; } return pet(.56, x, .215, z, ry, room); });
-  pet(.85, 2.75, 0, -.6, -.5, room); // office hours
-  bowl(-3.3, -.7, room); bowl(3.9, .4, room, .9, 1.1); mile('to now', 'Dec 2026', -2.3, 1.6, .25, room); settle(room);
-
   // The last stop: a doorway nobody has opened yet
-  const dig = stop(4, 0, 5.55), glowing = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.3), new THREE.MeshBasicMaterial({ map: (() => { const c = canvas(260, 330), g = c.getContext('2d'), r = g.createRadialGradient(130, 200, 10, 130, 190, 210); r.addColorStop(0, '#fff3c4'); r.addColorStop(.35, '#ffc04d'); r.addColorStop(.75, '#a3540f'); r.addColorStop(1, '#3a1a06'); g.fillStyle = r; g.fillRect(0, 0, 260, 330); return texture(c, { repeat: false }); })(), color: 0xffffff })); glowing.position.set(0, 1.65, -.05); dig.add(glowing);
-  for (const x of [-1.5, 1.5]) { for (const [y, h] of [[.56, 1.1], [1.68, 1.1], [2.81, 1.12]]) slab(.5, h, .6, M.stone, x, y, .05, dig, .035); slab(.62, .14, .72, M.stone, x, .07, .07, dig, .03); } slab(3.9, .85, .7, M.stone, 0, 3.8, .08, dig, .04); slab(4.3, .2, .9, M.stone, 0, 4.32, .1, dig, .05); for (const y of [3.42, 4.17]) slab(3.6, .035, .04, M.gold, 0, y, .435, dig, .012); decal(sign('Coming next', { w: 1024, h: 200, size: 120, bg: '#2a1709' }), 3.4, .66, 0, 3.8, .44, 0, dig, { transparent: false });
+  const dig = stop(3, 0, 5.55), glowing = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.3), new THREE.MeshBasicMaterial({ map: (() => { const c = canvas(260, 330), g = c.getContext('2d'), r = g.createRadialGradient(130, 200, 10, 130, 190, 210); r.addColorStop(0, '#fff3c4'); r.addColorStop(.35, '#ffc04d'); r.addColorStop(.75, '#a3540f'); r.addColorStop(1, '#3a1a06'); g.fillStyle = r; g.fillRect(0, 0, 260, 330); return texture(c, { repeat: false }); })(), color: 0xffffff })); glowing.position.set(0, 1.65, -.05); dig.add(glowing);
+  for (const x of [-1.5, 1.5]) { for (const [y, h] of [[.56, 1.1], [1.68, 1.1], [2.81, 1.12]]) slab(.5, h, .6, M.stone, x, y, .05, dig, .035); slab(.62, .14, .72, M.stone, x, .07, .07, dig, .03); } slab(3.9, .85, .7, M.stone, 0, 3.8, .08, dig, .04); slab(4.3, .2, .9, M.stone, 0, 4.32, .1, dig, .05); for (const y of [3.42, 4.17]) slab(3.6, .035, .04, M.gold, 0, y, .435, dig, .012); decal(sign('Still digging', { w: 1024, h: 200, size: 120, bg: '#2a1709' }), 3.4, .66, 0, 3.8, .44, 0, dig, { transparent: false });
   const heap = [[-.95, .3, .9, .6, .1], [-.2, .28, .85, .56, -.12], [.62, .32, 1, .64, .08], [-.7, .86, .8, .52, -.1], [.1, .84, .86, .54, .14], [.86, .88, .66, .5, -.06], [-.86, 1.38, .7, .48, .16], [.5, 1.36, .9, .5, -.1], [.98, 1.84, .5, .44, .1], [-1.02, 1.82, .42, .4, -.1]]; heap.forEach(([x, y, w, h, r]) => { slab(w - .015, h - .02, .5, M.block, x, y, .14, dig, .05).rotation.set(0, r, r * .5); });
   for (const [x, z, w, r] of [[-1.7, 1.5, .5, .4], [-2.3, 1.05, .7, -.2], [1.35, 1.35, .42, .7]]) slab(w, w * .7, w, M.block, x, w * .35, z, dig, .05).rotation.y = r;
   const rope = std({ color: 0xa5814c, roughness: 1 });
@@ -162,9 +143,9 @@ export function buildWork({ T, M, scene, inside: tomb, mesh, box, decal, touch, 
     const m = new THREE.Mesh(g, additive({ side: THREE.DoubleSide, vertexShader: 'attribute vec3 q;varying vec3 v;void main(){v=q;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float t,k;varying vec3 v;void main(){float a=pow(1.-v.x*v.x,2.)*pow(1.-v.y,1.6)*smoothstep(0.,.3,v.y),n=.8+.2*sin(t*.7+v.z*2.3)+.1*sin(v.x*9.+v.z*5.+t*.4);gl_FragColor=vec4(vec3(1.,.56,.17)*a*n*k*.36,1.);${OUT}}` })); dig.add(m); return m; })();
   const motes = (() => { const n = 90, p = new Float32Array(n * 3), g = new THREE.BufferGeometry(); for (let i = 0; i < n * 3; i++) p[i] = Math.random(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, additive({ vertexShader: 'uniform float t;varying float a;void main(){vec3 s=position;float l=fract(t*(.07+s.z*.07)+s.x*7.),y=mix(.7,2.9,s.y);vec3 p=vec3((s.x-.5)*2.*(1.+l*.5)+sin(t*.6+s.z*20.)*.16*l,y+l*(.35+s.z*.5)+sin(t*.5+s.x*30.)*.08,.35+l*(1.1+s.z*.8));vec4 c=modelViewMatrix*vec4(p,1.);float tw=.5+.5*sin(t*(2.+s.z*3.)+s.x*50.);a=smoothstep(0.,.12,l)*(1.-l)*(.3+tw*tw);gl_Position=projectionMatrix*c;gl_PointSize=clamp((13.+s.z*14.)/-c.z,1.5,6.);}', fragmentShader: `uniform float k;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(4.2,2.1,.6)*smoothstep(.5,.0,d)*a*k,1.);${OUT}}` })); m.frustumCulled = false; dig.add(m); return m; })();
   settle(dig, glowing, tool, rays, motes); for (const o of [rays, motes, glowing]) o.raycast = () => {};
-  const door = hit(4, 4.4, 1.6, 0, 2.2, .3, dig, 'Coming next', 'soon'); door.userData.of = [dig]; door.userData.noSpring = true; const f4 = mine.frame(mine.halts[4] + 2.7), stopper = buffer(0, 0, mine.group, Math.atan2(-f4.t.x, -f4.t.z)); stopper.position.copy(f4.p);
+  const door = hit(4, 4.4, 1.6, 0, 2.2, .3, dig, 'Still digging', 'soon'); door.userData.of = [dig]; door.userData.noSpring = true; const f4 = mine.frame(mine.halts[3] + 2.7), stopper = buffer(0, 0, mine.group, Math.atan2(-f4.t.x, -f4.t.z)); stopper.position.copy(f4.p);
 
-  const look = (g, y, x = 0, z = 0) => g.localToWorld(V(x, y, z)), stops = [[stall, 1], [meet, 2], [room, 3], [dig, 4]].map(([g, n]) => ({ g, at: mine.halts[n] }));
+  const look = (g, y, x = 0, z = 0) => g.localToWorld(V(x, y, z)), stops = [[room, 1], [meet, 2], [dig, 3]].map(([g, n]) => ({ g, at: mine.halts[n] }));
   // One swing of the pick: drawn back slowly, held for a breath, then thrown. It rings off the stone and settles.
   const REST = -.12, BACK2 = -.95, HIT = 1.02, CYCLE = 4.6, chipAt = V(1.76, 2.42, .45), away = V(1.1, 1.3, 1.2), soft = x => x * x * (3 - 2 * x); let beat = 0, struck = false;
   const swing = t => t < .9 ? REST + (BACK2 - REST) * soft(t / .9) : t < 1.12 ? BACK2 - .05 * Math.sin((t - .9) / .22 * Math.PI) : t < 1.34 ? BACK2 + (HIT - BACK2) * ((t - 1.12) / .22) ** 2.4 : t < 2.1 ? HIT - Math.abs(Math.sin((t - 1.34) * 15)) * .2 * Math.exp(-(t - 1.34) * 7) : t < 3.1 ? HIT + (REST - HIT) * soft((t - 2.1)) : REST;
@@ -172,7 +153,7 @@ export function buildWork({ T, M, scene, inside: tomb, mesh, box, decal, touch, 
   function pose() { beam.rotation.z = tilt; for (const { p, k, sway } of pans) { p.position.set(k * .82 * Math.cos(tilt), 1.89 + k * .82 * Math.sin(tilt), 0); p.rotation.z = sway; } }
   function dress(t) { const a = swing(t); tool.rotation.set(0, -.65, a, 'YXZ'); digger.rotation.z = Math.max(-.1, Math.min(.1, a * .07)); digger.position.y = 1.59; } pose(); dress(4);
   return {
-    mine, cats, digger, looks: [null, look(stall, 1.75), look(meet, 1.7), look(room, 1.85, 0, -1), look(dig, 2.1, .3)],
+    mine, cats, digger, looks: [null, look(room, 1.85, 0, -1), look(meet, 1.7), look(dig, 2.1, .3)],
     weigh(side) { want = side * .2; speed += side * 2.4; },
     frame(dt, time, calm) {
       if (calm) { tilt = want; speed = 0; for (const p of pans) p.sway = p.v = 0; } else for (let n = Math.max(1, Math.ceil(dt / .008)), h = dt / n, i = 0; i < n; i++) {

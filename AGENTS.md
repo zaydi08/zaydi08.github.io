@@ -111,6 +111,8 @@ There is no build step. Serve the folder with `npx http-server` and open the add
 - The fun facts keep Zayd's exact words (`FACTS` in `js/maze.js`, the same text in `#facts` in `index.html`).
 - Tapping a job or a trophy opens a blurb about that item only. Albums and books have no blurb: a tap slides one off its shelf and
   says its title and artist or author (`pull` in `js/den.js`). Books stand spine out and stick out a little, so it is clear what to tap.
+- The mine runs from the current job back in time, in the resume's order, so a new job goes at the front. The end of the line is
+  "Still digging". Stray Studios is off the site, as it is off the resume (2027-01-02).
 - Job cards are one or two short lines plus tool icons. Contact links are icons.
 - The physics engine speedup on the site is 45x. The resume has its own figure and stays as it is.
 - Rapid's 74% keeps its caveat: cross-validated on 101 messages from one person, and the pause rule still runs the live app.

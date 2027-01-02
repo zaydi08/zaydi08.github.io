@@ -32,7 +32,7 @@ const KNOWN = [
   [/\b(languages?|codes?|program\w*|c\+\+)\b/, 'Zayd’s favorite programming language is C++.'],
   [/\b(stud(y|ies|ying)|school|college|university|major|uiuc|illinois|degree)\b/, 'Zayd studies Computer Science at the University of Illinois Urbana-Champaign, with minors in Math and Physics.'],
   [/\b(born|from|cairo|egypt)\b/, 'Zayd was born in Cairo, Egypt.'],
-  [/\b(works?|worked|jobs?|intern\w*|experience|freelance)\b/, 'Zayd has freelanced as Stray Studios, interned at Pulsar Microelectronics, and is a teaching assistant for CS 128.'],
+  [/\b(works?|worked|jobs?|intern\w*|experience|freelance)\b/, 'Zayd is a teaching assistant for CS 128, and interned at Pulsar Microelectronics before that.'],
   [/\b(contact|email|mail|hire|reach|linkedin)\b/, 'Write to zaydmi2@illinois.edu, or open the sarcophagus in the burial chamber.'],
   [/\b(music|artist|albums?|songs?|kanye|listens?)\b/, 'Zayd’s favorite artist is Kanye West. Eight favorite albums are in the treasury.'],
   [/\b(soccer|football|salah|sports?|basketball)\b/, 'Zayd has played soccer since age 3. The idol is Mohamed Salah.'],

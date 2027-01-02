@@ -12,11 +12,9 @@ const TRACK = [
   [-61.4, -5.9, -19.8], [-64.3, -7.4, -24], [-65, -8.8, -29],
   [-65, -9, -33.5], [-65, -9, -38.5], [-65, -9, -43.5],
   [-63.8, -9.4, -48.6], [-60, -10.7, -52.6], [-55, -11.4, -54.2],
-  [-50.5, -11.5, -54.3], [-45.5, -11.5, -54.3], [-40.5, -11.5, -54.3],
-  [-35.4, -11.9, -53.2], [-31, -12.9, -50], [-28.9, -13.4, -45.6],
-  [-28.7, -13.5, -42], [-28.7, -13.5, -37.4], [-28.7, -13.5, -30.4],
+  [-50.5, -11.5, -54.3], [-45.5, -11.5, -54.3], [-38.5, -11.5, -54.3],
 ];
-const HALTS = [[-19.4, 0, -25], [-51.5, -5.5, -18], [-65, -9, -38.5], [-45.5, -11.5, -54.3], [-28.7, -13.5, -37.4]];
+const HALTS = [[-19.4, 0, -25], [-51.5, -5.5, -18], [-65, -9, -38.5], [-45.5, -11.5, -54.3]];
 
 // ---------- Shapes shared with the stops ----------
 // A sawn beam or a slab with its edges knocked off. The grain runs along the longest side, at true scale.
@@ -102,7 +100,7 @@ export function buildMine({ T, M, scene, solid, torches }) {
   // Position and axes of the track at a distance along it
   const frame = s => { const p = point(s), t = point(s + .4).sub(point(s - .4)).normalize(), r = t.clone().cross(UP).normalize(); return { p, t, r, u: r.clone().cross(t) }; };
   const find = q => { const v = V(...q); let best = 0; table.forEach((p, i) => { if (p.distanceTo(v) < table[best].distanceTo(v)) best = i; }); return best * STEP; };
-  const halts = HALTS.map(find), mouth = find([-25.95, 0, -25]), cave = [1, 2, 3].map(i => halts[i]), last = halts[4], railEnd = last + 2.9;
+  const halts = HALTS.map(find), mouth = find([-25.95, 0, -25]), cave = halts.slice(1, -1), last = halts.at(-1), railEnd = last + 2.9;
 
   // ---------- Rock ----------
   // Laid on from three sides and blended, so it never stretches round a corner. Beds of harder stone run through
