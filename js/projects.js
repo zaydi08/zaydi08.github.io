@@ -1,9 +1,10 @@
-// The project hall. Turn left for the physics engine, right for WikiPulse, or go straight on for Flyover.
+// The project hall. Turn left for the physics engine, right for WikiPulse, or go straight on for Flyover and Rapid.
 // Each has its own door, and a tunnel that leads down or up to its room.
 import * as THREE from '../lib/three.module.min.js';
-import { sign, mural, glyph, canvas, texture, rnd, pick, INK, fbm } from './textures.js';
+import { sign, canvas, texture, rnd, pick, fbm } from './textures.js';
 import { plane } from './flyover.js';
 import { findPoster } from './find.js';
+import { rapidPoster } from './rapid.js';
 import { bevel, put, weld, patch, calm } from './shapes.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), std = o => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
@@ -43,15 +44,13 @@ export function buildProjects({ T, M, inside, mesh, box, decal, touch, cat, post
   const edits = new THREE.Points(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: now }, vertexShader: 'attribute vec3 color;attribute float sd;uniform float t;varying vec3 c;varying float k;void main(){float r=.1+fract(sd*17.)*.22,l=fract(t*r+sd*31.),up=step(.7,fract(sd*53.));float pop=exp(-l*7.);k=.16+pop*1.;k*=mix(1.,1.-l,up);c=color;vec3 q=position*(1.+up*l*.55);vec4 w=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*w;gl_PointSize=clamp(projectionMatrix[1][1]*(26.+pop*42.)/-w.z,1.5,26.);}',
     fragmentShader: `varying vec3 c;varying float k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*k*(exp(-d*d*7.)*1.7+smoothstep(.32,.1,d)*1.5)*smoothstep(1.,.7,d),1.);${OUT}}` })); globe.add(edits);
 
-  // Straight on: Flyover, with a spot beside it saved for what comes next
+  // Straight on, either side of the door: Flyover on the left and Rapid on the right
   poster(findPoster(), 3.3, 2.2, EAST, 3.75, -29.55, 'e', 'Read about Flyover', 'flyover');
   head('Flyover', 'Placed a real video by its planes', EAST - .03, -29.55, 'e', 3.3, 2.0);
-  decal(mural(1500, 1000, (g, w) => {
-    for (let i = 0; i < 5; i++) g.drawImage(glyph(['𓀀', '𓀙', '𓉴', '𓀗', '𓀃'][i], [INK.red, INK.blue, INK.gold, INK.teal, INK.red][i], INK.dark, 512), 95 + i * 262, 310, 262, 380);
-    g.fillStyle = INK.dark; g.textAlign = 'center'; g.font = '110px Bevan'; g.fillText('Things I’ve built', w / 2, 210); g.font = '600 64px Zilla'; g.fillText('There’s a working demo in every room.', w / 2, 850, w - 160);
-  }), 3.3, 2.2, EAST - .03, 3.75, -20.45, 'e');
-  const f = plinth(31.6, -22.1, 'Step inside', -Math.PI / 2); zone(f, 'Into the tunnel', 'enter', 'e0'); const bird = plane(M, mesh, f); bird.scale.setScalar(1.7); mesh(weld([put(new THREE.CylinderGeometry(.018, .018, .62, 10), 0, 1.06), put(new THREE.CylinderGeometry(.12, .16, .04, 24), 0, .78), put(new THREE.SphereGeometry(.035, 14, 10), 0, 1.38)]), M.gold, 0, 0, 0, f);
-  const d = plinth(31.6, -20, 'Next project', -Math.PI / 2), kit = cat(.5); kit.position.y = .76; d.add(kit); zone(d, 'Next project', 'next');
+  poster(rapidPoster(), 3.3, 2.2, EAST, 3.75, -20.45, 'e', 'Read about Rapid', 'rapid');
+  head('Rapid', 'Answers before you press send', EAST - .03, -20.45, 'e', 3.3, 2.0);
+  const f = plinth(31.6, -29.6, 'Step inside', -Math.PI / 2); zone(f, 'Into the tunnel', 'enter', 'e0'); const bird = plane(M, mesh, f); bird.scale.setScalar(1.7); mesh(weld([put(new THREE.CylinderGeometry(.018, .018, .62, 10), 0, 1.06), put(new THREE.CylinderGeometry(.12, .16, .04, 24), 0, .78), put(new THREE.SphereGeometry(.035, 14, 10), 0, 1.38)]), M.gold, 0, 0, 0, f);
+  const d = plinth(31.6, -20.4, 'Step inside', -Math.PI / 2), kit = cat(.5); kit.position.y = .76; d.add(kit); zone(d, 'Into the tunnel', 'enter', 'e0'); // the cat kept this spot until Rapid came, and stayed
 
   // Three ways to go, inlaid in the floor under the light
   // The brass sits a little proud of the stone, in a dark bed. One picture gives its colour and height, the other says which parts are metal.

@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { buildDen } from './den.js';
 import { buildProjects } from './projects.js';
 import { buildFlyover } from './flyover.js';
+import { buildRapid } from './rapid.js';
 import { buildWork } from './work.js';
 import { buildMore } from './more.js';
 import { buildLinks } from './links.js';
@@ -149,7 +150,7 @@ export function buildWorld(scene, { low = false } = {}) {
   // Doors into the tunnels. The lintel says which way it goes and carries the signs of the rooms beyond, the same ones that are painted on the walls down there.
   for (const [id, r] of Object.entries(ROOMS)) for (const [side, mid, w, h, t] of r.d || []) {
     if (!t || r.deep) continue; const [a, , c] = r.at || [0, 0, 0], x = side === 'e' ? r.x[1] : side === 'w' ? r.x[0] : mid, z = side === 's' ? r.z[1] : side === 'n' ? r.z[0] : mid, D = DOORS.find(d => { const q = CROSS[d.cross], ns = d.side === 'n' || d.side === 's'; return Math.hypot((ns ? q.x : d.at) - x - a, (ns ? d.at : q.z) - z - c) < .6; }), goals = BEHIND[D.cross]; // only the two halls people set out from have these
-    if (id !== 'entry' && id !== 'tomb') { const f = doorway(x, z, side, w, h, goals ? (D.cross === 'e0' || D.cross === 't0' ? 'Up' : 'Down') : 'Way back', r.far ? far : inside).parent; if (goals?.length === 1) for (const s of [-1, 1]) decal(texture(glyph(SIGNS[goals[0]], INK.gold), { repeat: false }), .46, .46, s * .82, h + .27, .41, 0, f); }
+    if (id !== 'entry' && id !== 'tomb') { const f = doorway(x, z, side, w, h, goals ? (D.cross === 'e0' || D.cross === 't0' ? 'Up' : 'Down') : 'Way back', r.far ? far : inside).parent; if (goals?.length < 3) for (const s of [-1, 1]) decal(texture(glyph(SIGNS[goals.at(s < 0 ? 0 : -1)], INK.gold), { repeat: false }), .46, .46, s * .82, h + .27, .41, 0, f); }
     const [ox, oz] = { n: [0, -.3], s: [0, .3], w: [-.3, 0], e: [.3, 0] }[side], hit = mesh(new THREE.BoxGeometry(ox ? .1 : w, h, oz ? .1 : w), new THREE.MeshBasicMaterial({ visible: false }), x + ox, h / 2, z + oz, r.far ? far : inside); hit.castShadow = false; touch(hit, 'Into the tunnels', 'enter').userData.i = D.cross;
   }
 
@@ -266,7 +267,7 @@ export function buildWorld(scene, { low = false } = {}) {
     o.position.set(x, y, z); o.rotation.y = turn[side]; inside.add(o);
   }
 
-  const den = buildDen({ T, M, inside, mesh, box, decal, touch, torch, cat, torches, brazier, quote, carve, ink: secretInk }), projects = buildProjects({ T, M, inside, mesh, box, decal, touch, torch, cat, brazier, poster }), fly = buildFlyover({ M, far, mesh, box, decal, touch, torch, cat });
+  const den = buildDen({ T, M, inside, mesh, box, decal, touch, torch, cat, torches, brazier, quote, carve, ink: secretInk }), projects = buildProjects({ T, M, inside, mesh, box, decal, touch, torch, cat, brazier, poster }), fly = buildFlyover({ M, far, mesh, box, decal, touch, torch, cat }), rapid = buildRapid({ M, far, mesh, box, decal, touch, torch, cat });
 
   secretInk('The cat was here first', 3, 7.95, 5.4, -30, 'e');
   secretInk('Bots do not count as people', 3.4, 23.3, 1.3, -5.03, 's');
@@ -312,8 +313,8 @@ export function buildWorld(scene, { low = false } = {}) {
   for (const [id, g] of Object.entries(sight.cell)) press(g, [ROOMS[id].at?.[1] || 0]); for (const o of sight.rest) press(o);
   press(maze.group, [...new Set(Object.values(CROSS).map(c => c.y))]); press(work.mine.group, [0, ...work.mine.stops.slice(1).map(s => s[1])]); scene.add(stamps(T.contact, feet, .8));
 
-  const cats = [boss, guard, ...(den.cats || []), ...(projects.cats || []), ...(fly.cats || []), ...work.cats, ...maze.cats, ...more.cats, ...desert.cats];
-  sight.melt(new Set([wing, ...['stone', 'block', 'basalt', 'lapis', 'gold', 'bronze', 'red', 'column', 'wood'].map(k => M[k])]), [...cats, coffin.root, links.root, den.snitch, fly.craft, fly.idle, ...projects.moving], hits);
+  const cats = [boss, guard, ...(den.cats || []), ...(projects.cats || []), ...(fly.cats || []), ...rapid.cats, ...work.cats, ...maze.cats, ...more.cats, ...desert.cats];
+  sight.melt(new Set([wing, ...['stone', 'block', 'basalt', 'lapis', 'gold', 'bronze', 'red', 'column', 'wood'].map(k => M[k])]), [...cats, coffin.root, links.root, den.snitch, fly.craft, fly.idle, ...projects.moving, ...rapid.moving], hits);
   maze.group.traverse(o => { if (o.userData.act) o.userData.deep = true; }); // what only somebody down there can reach
-  return { ...more, more, links, work, den, projects, fly, far, T, M, inside, outside, solid, torches, hits, boss, guard, water, ripple, well, coffin, ink, flames, maze, desert, cats, touch, sight, cell: sight.cell, show: (camera, inMine) => sight.show(camera, inMine, torches) };
+  return { ...more, more, links, work, den, projects, fly, rapid, far, T, M, inside, outside, solid, torches, hits, boss, guard, water, ripple, well, coffin, ink, flames, maze, desert, cats, touch, sight, cell: sight.cell, show: (camera, inMine) => sight.show(camera, inMine, torches) };
 }

@@ -3,7 +3,7 @@
 Read this first if you are picking up work on this site. It says where each piece of work stands and what to do next.
 `README.md` says which file holds what. This file is public, so keep private details out of it.
 
-**Last updated: 2026-12-28 05:10 UTC.** Branches may have moved since. Before you start, run
+**Last updated: 2027-01-02 14:00 UTC.** Branches may have moved since. Before you start, run
 `git fetch origin && git log --oneline -15 origin/main`, look for newer branches, and trust git over this file.
 
 ## What Zayd wants
@@ -32,9 +32,11 @@ branches, so start new work from `main` on a new branch.
 
 Done:
 
-- `js/route.js`: the new plan. `ROOMS` lists every room and how far it moves (`at`: Flyover 6.4 m up, physics 6.4 m down,
+- `js/route.js`: the new plan. `ROOMS` lists every room and how far it moves (`at`: Flyover and Rapid 6.4 m up, physics 6.4 m down,
   WikiPulse 9.6 m down, the court 9.6 m down). It also holds the camera points, the tunnels with their stairs and slopes, `DOORS`,
   `route()` for the shortest way, and `SIGNS` and `CLUES`, the painted signs that show which way each hidden room lies.
+- `js/rapid.js` (2027-01-02): Rapid, the fourth project. Its room opens off the tunnels at `n10`, up the same gallery as Flyover. In the
+  project hall it pairs with Flyover, one each side of the east door. The demo is a small copy with plain rules and its own answers, and says so.
 - `js/den.js`: the treasury and its six rooms (music, math, library, court, quotes, fun facts), built from `ROOMS`.
 - `js/masonry.js` (new): rough blocks, worn steps and boulders for the tunnel walls.
 - `js/maze.js`: every tunnel, stair and ramp, a tall gallery, and the painted signs that lead to each room.
@@ -63,7 +65,7 @@ The first version built the scene about 1.8 seconds slower on a slow test machin
 
 The two jobs agreed this so that they never edited the same lines. Use the same split if two agents work at once.
 
-- **Architecture:** `route`, `maze`, `main`, `world`, `sight`, `den`, `play`, `projects`, `flyover`, `find`, `masonry` (all `.js`),
+- **Architecture:** `route`, `maze`, `main`, `world`, `sight`, `den`, `play`, `projects`, `flyover`, `rapid`, `find`, `masonry` (all `.js`),
   `index.html`, `css/`, `README.md`.
 - **Graphics:** `materials`, `textures`, `post`, `effects`, `shapes`, `cats`, `coffin`, `outdoors`, `more`, `quotes`, `stones`,
   `links`, `hover`, `well`, `sculpt`, and the looks inside `mine` and `work`. It also has the looks in
@@ -110,9 +112,11 @@ There is no build step. Serve the folder with `npx http-server` and open the add
   "Just read it" feature, a "My story" section, ConnectX, songs on the albums, YouTube players.
 - Quotes are engraved in the walls, never on panels. Suggest new quotes and wait for a yes before adding any.
 - The fun facts keep Zayd's exact words (`FACTS` in `js/maze.js`, the same text in `#facts` in `index.html`).
-- Tapping an item opens a blurb about that item only.
+- Tapping a job or a trophy opens a blurb about that item only. Albums and books have no blurb: a tap slides one off its shelf and
+  says its title and artist or author (`pull` in `js/den.js`). Books stand spine out and stick out a little, so it is clear what to tap.
 - Job cards are one or two short lines plus tool icons. Contact links are icons.
 - The physics engine speedup on the site is 45x. The resume has its own figure and stays as it is.
+- Rapid's 74% keeps its caveat: cross-validated on 101 messages from one person, and the pause rule still runs the live app.
 - Flyover's result keeps its caveat: "possible, not confirmed".
 - The heist music is approved and plays only when a visitor turns sound on.
 - No project motivations and no invented personal facts.

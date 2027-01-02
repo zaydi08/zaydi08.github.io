@@ -36,6 +36,7 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
   // ---------- The treasury: gold in heaps, and a painted key to the tunnels ----------
   const gold = walls('treasury');
   // What a heap is made of, seen from above: coins on coins. The top layer of it is real.
+  const turnedPost = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 24);
   const hoard = (() => {
     const c = canvas(512), g = c.getContext('2d'), b = canvas(512), h = b.getContext('2d'); g.fillStyle = '#7a4d12'; g.fillRect(0, 0, 512, 512); h.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 620; i++) { const x = rnd() * 512, y = rnd() * 512, r = 25 + rnd() * 4, sq = .55 + rnd() * .45, a = rnd() * PI, k = i / 620, l = 50 + rnd() * 16 + k * 14, z = 60 + k * 150 + rnd() * 30 | 0;
@@ -91,7 +92,7 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
     decal(map, w, h, -10.75, 2.35, gold.n + .03, 'n', undefined, lit(map, .3)); mesh(moulding(w, h, PLAIN), M.stone, -10.75, 2.35, gold.n + .01); }
   for (const [x, z, s] of [[-16.6, gold.n, 'n'], [-15.1, gold.s, 's'], [-10.2, gold.s, 's'], [gold.w, -38.3, 'w'], [gold.w, -43.1, 'w']]) torch(x, 3, z, s, 1); brazier(-8.6, -43.6, .95, inside, 1.2);
 
-  // ---------- Music: four albums, each with its record ----------
+  // ---------- Music: a cabinet of albums, each with its record ----------
   const mus = walls('music');
   const discMap = (() => { const c = canvas(512), g = c.getContext('2d'), q = g.createConicGradient(0, 256, 256); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, i % 2 ? '#ffd873' : '#b77a1c'); g.fillStyle = q; g.beginPath(); g.arc(256, 256, 252, 0, 7); g.fill(); g.strokeStyle = '#8d5c1466'; g.lineWidth = 1.5; for (let i = 96; i < 248; i += 4) { g.beginPath(); g.arc(256, 256, i, 0, 7); g.stroke(); } g.fillStyle = INK.red; g.beginPath(); g.arc(256, 256, 80, 0, 7); g.fill(); g.fillStyle = INK.gold; g.fillRect(250, 186, 12, 40); g.fillStyle = '#20140c'; g.beginPath(); g.arc(256, 256, 12, 0, 7); g.fill(); return texture(c, { repeat: false }); })();
   // Light smears along the grooves of a record, so the shine stays put while the disc turns under it
@@ -99,12 +100,30 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
     s.fragmentShader = 'varying vec3 vW,vC;float streak(vec3 l,vec3 v,vec3 t){float d=dot(t,normalize(normalize(l-vW)+v));return pow(max(0.,1.-d*d),70.);}\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       vec3 arm=vW-vC;float R=length(arm);vec3 run=normalize(cross(vec3(1.,0.,0.),arm)),look=normalize(cameraPosition-vW);float ring=.86+.14*sin(R*R*210.);
       totalEmissiveRadiance+=vec3(1.,.66,.26)*(streak(vC+vec3(1.3,1.5,1.9),look,run)*1.1+streak(vC+vec3(1.6,1.2,-2.1),look,run)*.8)*ring*smoothstep(.33,.36,R)*smoothstep(.99,.96,R);`); }; m.customProgramCacheKey = () => 'rooms-record'; };
+  // Things that slide out when tapped. `at` places one: t runs from 0 on the shelf to 1 held out to the visitor.
+  const pulls = [], ease = t => t * t * (3 - 2 * t), span = (t, a, b) => ease(Math.min(1, Math.max(0, (t - a) / (b - a))));
+  const pullable = (kind, thing, g, at) => { const p = { kind, thing, at, out: false, t: 0 }; at(0); pulls.push(p); return p; };
+  // A record cabinet: two shelves of sleeves under a winged sun, and a shelf of spare records below
+  const cabinet = group(mus.w, 0, mus.z, PI / 2), RW = 9.9, SLEEVE = 1.56, ROWS = [1.12, 3.06];
+  mesh(bevel(RW, 4.75, .06, .01), M.lapis, 0, 2.5, .04, cabinet);
+  mesh(weld([put(bevel(RW + .5, .22, 1.05, .03), 0, .11, .5), ...ROWS.map(y => put(bevel(RW, .11, .86, .02), 0, y - .055, .45)), put(bevel(RW + .3, .16, .95, .03), 0, 4.86, .46), put(bevel(RW + .6, .12, 1.1, .03), 0, 5.12, .52), [-1, 1].map(s => put(bevel(.12, 4.6, .8, .02), s * (RW / 2 + .02), 2.5, .42)), [-1.65, 1.65].map(x => put(bevel(.08, .82, .76, .015), x, .63, .42))]), dark, 0, 0, 0, cabinet);
+  mesh(weld([...ROWS.map(y => put(bevel(RW, .05, .03, .01), 0, y - .05, .89)), ...ROWS.map(y => put(bevel(RW - .1, .035, .03, .01), 0, y + .02, .87)), put(bevel(RW + .3, .06, .03, .01), 0, 4.98, .97), put(bevel(RW + .5, .05, .03, .01), 0, .2, 1.03), [-1, 1].flatMap(s => [.36, 1.3, 2.2, 3.2, 4.2, 4.66].map(y => put(G(.105, .06, 20), s * (RW / 2 + .02), y, .9)))]), M.gold, 0, 0, 0, cabinet);
+  mesh(weld([-1, 1].map(s => put(turnedPost([[0, .22], [.1, .22], [.115, .3], [.085, .4], [.095, 2.4], [.08, 4.1], [.09, 4.2], [.17, 4.5], [.19, 4.74], [0, 4.78]]), s * (RW / 2 + .02), 0, .9))), M.red, 0, 0, 0, cabinet);
+  // The winged sun over the middle, each wing three long feathers
+  mesh(weld([put(new THREE.SphereGeometry(.23, 28, 18), 0, 5.14, 1.06, 0, 0, 0, 1, 1, .45), [-1, 1].flatMap(s => [0, 1, 2].map(j => { const l = 1.75 - j * .42; return put(bevel(l, .085, .03, .012), s * (.2 + l / 2), 5.25 - j * .1, 1.1 - j * .012, 0, 0, s * .035); }))]), M.gold, 0, 0, 0, cabinet);
+  // Warm light washing down the back of each shelf, painted on so that it costs no lamp
+  { const c = canvas(64, 128), g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, '#ffb765'); q.addColorStop(.25, '#a8642a'); q.addColorStop(1, '#120a04'); g.fillStyle = q; g.fillRect(0, 0, 64, 128); const wash = new THREE.MeshBasicMaterial({ map: texture(c, { repeat: false }), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (const [y, h] of [[ROWS[0], 1.83], [ROWS[1], 1.72]]) { const m = mesh(new THREE.PlaneGeometry(RW - .1, h), wash, 0, y + h / 2, .08, cabinet); m.castShadow = m.receiveShadow = false; }
+    mesh(weld([[2.93, .3], [4.76, .3]].map(([y, z]) => put(bevel(RW - .3, .02, .05, .006), 0, y, z))), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.35, .6) }), 0, 0, 0, cabinet).castShadow = false; }
+  { const list = []; for (let x = -RW / 2 + .14; x < RW / 2 - .14; x += .036) { if (Math.abs(Math.abs(x) - 1.65) < .07 || rnd() < .03) continue; list.push(x); } const m = many(new THREE.BoxGeometry(.028, .7, .7), std({ roughness: .75 }), list.length), C = new THREE.Color(); list.forEach((x, i) => { o.position.set(x, .58, .4 + rnd() * .03); o.rotation.set(0, 0, (rnd() - .5) * .03); o.scale.set(1, .96 + rnd() * .04, 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, C.setHSL(rnd() < .6 ? .04 + rnd() * .08 : rnd(), .2 + rnd() * .35, .1 + rnd() * .38)); }); cabinet.add(m); }
+  const card = std({ color: 0x1b1613, roughness: .8 });
   const discs = ALBUMS.map((A, i) => {
-    const z = mus.z + (1.5 - i) * 2.82, map = load(A.img), h = 1.96;
-    const d = decal(discMap, 1.86, 1.86, mus.w + .05, 2.95, z - .52, 'w', undefined, { roughness: .36, metalness: .75, emissive: 0xffffff, emissiveMap: discMap, emissiveIntensity: .13 }); grooves(d.material);
-    const f = mesh(moulding(h, h), M.gold, mus.w + .06, 2.95, z + .29); f.rotation.y = PI / 2; const art = decal(map, h, h, mus.w + .08, 2.95, z + .29, 'w', undefined, lit(map)); touch(art, A.title.replace('\n', ' '), A.id).userData.of = [art, f];
-    const c = canvas(1000, 420), g = c.getContext('2d'); g.fillStyle = '#2a1709'; g.fillRect(0, 0, 1000, 420); g.strokeStyle = INK.gold; g.lineWidth = 10; g.strokeRect(16, 16, 968, 388); g.textAlign = 'center'; g.fillStyle = '#ffd98a'; g.font = '104px Bevan'; g.fillText(A.artist, 500, 150, 920); g.fillStyle = '#fff1d2'; g.font = '600 66px Zilla'; A.title.split('\n').forEach((l, k, a) => g.fillText(l, 500, (a.length > 1 ? 246 : 284) + k * 80, 920));
-    decal(texture(c, { repeat: false }), 2.5, 1.05, mus.w + .012, 1.2, z + .02, 'w', undefined, { transparent: false }); return d;
+    const x = (i % 4 - 1.5) * 2.4 - .16, y = ROWS[i < 4 ? 1 : 0] + .01, g = new THREE.Group(), map = load(A.img); cabinet.add(g);
+    mesh(bevel(SLEEVE, SLEEVE, .05, .008), card, 0, SLEEVE / 2, 0, g); decal(map, SLEEVE - .01, SLEEVE - .01, 0, SLEEVE / 2, .027, 0, g, { ...lit(map, .24), roughness: 1 });
+    const d = mesh(new THREE.CircleGeometry(SLEEVE / 2 - .04, 64), std({ map: discMap, roughness: .36, metalness: .75, emissive: 0xffffff, emissiveMap: discMap, emissiveIntensity: .13, side: THREE.DoubleSide }), 0, SLEEVE / 2, 0, g); grooves(d.material);
+    const hit = mesh(new THREE.BoxGeometry(SLEEVE + .5, SLEEVE + .1, .2), unseen(), .2, SLEEVE / 2, 0, g); hit.castShadow = false; Object.assign(touch(hit, A.title, 'pull').userData, { i: A.id, of: [g] });
+    pullable('music', A, g, t => { const k = span(t, 0, .7), s = span(t, .4, 1); g.position.set(x * (1 - .45 * k), y + .16 * k, .62 + 2.5 * k); g.rotation.x = -.11 * (1 - k); d.position.x = .3 + .55 * s; });
+    return d;
   });
   // An arched harp, drums and a stone bench to listen from
   { const neck = new THREE.CatmullRomCurve3([V(-.5, .2, 0), V(-.62, .55, 0), V(-.6, 1.05, 0), V(-.4, 1.5, 0), V(-.05, 1.78, 0)]), body = [put(new THREE.SphereGeometry(.5, 28, 16), .02, .24, 0, 0, 0, .1, 1.25, .34, .42), new THREE.TubeGeometry(neck, 30, .042, 10), put(new THREE.SphereGeometry(.075, 16, 12), -.05, 1.8, 0), put(bevel(1.25, .035, .06, .01), .06, .42, 0, 0, 0, .1), ...[-1, 1].map(s => put(bevel(.05, .34, .05, .01), s * .3 + .05, .1, 0, .25 * s))];
@@ -149,10 +168,20 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
   caseOf(A, 9.1, 4.4, [[1.17], [3.27], [2.25, -4.55, -3.12], [2.25, 3.12, 4.55]], [-4.5, -3.12, 3.12, 4.5]);
   mesh(weld([put(bevel(6.1, .02, .02, .006), 0, 1.19, -.63), [-1, 1].flatMap(s => [.4, 4.05].map(y => put(new THREE.SphereGeometry(.035, 14, 10), s * 4.5, y, -.67)))]), M.gold, 0, 0, 0, A);
   row(A, -4.42, -3.2, .22, .88); row(A, -3.04, 3.04, .22, .88); row(A, 3.2, 4.42, .22, .88); for (const s of [-1, 1]) for (const y of [1.21, 2.29]) row(A, s < 0 ? -4.42 : 3.2, s < 0 ? -3.2 : 4.42, y, .95); row(A, -4.42, -3.2, 3.31, .9); row(A, -3.04, 3.04, 3.31, .9); row(A, 3.2, 4.42, 3.31, .9);
-  const pages = std({ color: 0xe6d3a4, roughness: .9 }), binding = [0x5a1a16, 0x9c1f16, 0x1c1714, 0x39597c], tallBook = 1.8; let edge = 3.04; // four real books standing face out
-  BOOKS.forEach((B, i) => { const h = tallBook, x = 2.28 - i * 1.52, w = h * B.wide, m = load(B.img), g = new THREE.Group(); g.position.set(x, 1.2 + h / 2 + .03, -.47); g.rotation.x = -.05; A.add(g); mesh(bevel(w - .03, h - .05, .12, .01), pages, 0, 0, 0, g); const c = std({ color: binding[i], roughness: .6 });
-    row(A, x + w / 2 + .05, edge, 1.21, 1.62); edge = x - w / 2 - .05; if (i === 3) row(A, -3.04, edge, 1.21, 1.62);
-    mesh(weld([put(bevel(w + .05, h + .05, .024, .01), 0, 0, -.07), put(bevel(w + .05, h + .05, .024, .01), 0, 0, .07), put(bevel(.03, h + .05, .15, .012), w / 2 + .012, 0, 0)]), c, 0, 0, 0, g); const cover = decal(m, w, h, 0, 0, -.084, 's', g, lit(m, .42)); touch(cover, B.title, B.id).userData.of = [g]; });
+  // The real books stand taller than the rest and stick out of the shelf. A tap slides one out and turns its cover to the visitor.
+  const pages = std({ color: 0xe6d3a4, roughness: .9 }), TALL = 1.78, cell = 146;
+  const backs = (() => { // all the spines on one sheet, lettered from top to bottom
+    const c = canvas(cell * BOOKS.length, 1024), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+    BOOKS.forEach((B, i) => { g.save(); g.translate(i * cell, 0); g.fillStyle = B.cloth; g.fillRect(0, 0, cell, 1024); const q = g.createLinearGradient(0, 0, cell, 0); q.addColorStop(0, '#0008'); q.addColorStop(.3, '#fff1'); q.addColorStop(.6, '#0000'); q.addColorStop(1, '#0008'); g.fillStyle = q; g.fillRect(0, 0, cell, 1024);
+      g.fillStyle = B.ink; for (const y of [34, 50, 962, 978]) g.fillRect(0, y, cell, y === 34 || y === 978 ? 9 : 4); g.translate(cell / 2, 0); g.rotate(PI / 2); g.font = '92px Bevan'; g.fillText(B.title, 385, 4, 610); g.font = '600 50px Zilla'; g.fillText(B.short || B.by, 825, 2, 235); g.restore(); });
+    return texture(c, { repeat: false }); })(), spineM = std({ ...lit(backs, .3), roughness: .6 });
+  { const gap = 6.08 / BOOKS.length; let edge = 3.04;
+    BOOKS.forEach((B, i) => { const h = TALL, w = h * B.wide, d = B.thick, x = 3.04 - gap * (i + .5), g = new THREE.Group(), m = load(B.img); A.add(g); // the group turns about the spine; the pages run back from it
+      mesh(bevel(d - .05, h - .06, w - .05, .01), pages, 0, 0, w / 2, g); mesh(weld([put(bevel(.024, h, w, .008), d / 2 - .012, 0, w / 2), put(bevel(.024, h, w, .008), -d / 2 + .012, 0, w / 2), put(bevel(d, h, .03, .012), 0, 0, .012)]), std({ color: B.cloth, roughness: .6 }), 0, 0, 0, g);
+      const cover = decal(m, w - .01, h - .01, -d / 2 - .003, 0, w / 2, -PI / 2, g, { ...lit(m, .26), roughness: 1 }), back = decal(backs, d - .012, h - .012, 0, 0, -.006, 's', g); back.material.dispose(); back.material = spineM; const uv = back.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / BOOKS.length); cover.castShadow = back.castShadow = false;
+      const hit = mesh(new THREE.BoxGeometry(d + .14, h + .1, w + .1), unseen(), 0, 0, w / 2, g); hit.castShadow = false; Object.assign(touch(hit, B.title, 'pull').userData, { i: B.id, of: [g] });
+      const y = 1.2 + h / 2 + .005; pullable('library', B, g, t => { const k = span(t, 0, .62), r = span(t, .45, 1); g.position.set(x + (x * .5 + w / 2 - x) * r, y + .1 * k, -.82 - 1.6 * k); g.rotation.y = -1.45 * r; });
+      row(A, x + d / 2 + .03, edge, 1.21, 1.36); edge = x - d / 2 - .03; }); row(A, -3.04, edge, 1.21, 1.36); }
   const banner = (() => { const c = canvas(600, 1000), g = c.getContext('2d'); g.fillStyle = '#1b3a78'; g.beginPath(); g.moveTo(0, 0); g.lineTo(600, 0); g.lineTo(600, 840); g.lineTo(300, 1000); g.lineTo(0, 840); g.fill(); g.strokeStyle = '#b07a3c'; g.lineWidth = 22; g.beginPath(); g.moveTo(26, 20); g.lineTo(574, 20); g.lineTo(574, 824); g.lineTo(300, 970); g.lineTo(26, 824); g.closePath(); g.stroke(); g.drawImage(glyph('𓅃', '#c08a4a', '#0c1c40', 512), 75, 210, 450, 500); g.fillStyle = '#e2b77a'; g.textAlign = 'center'; g.font = '78px Bevan'; g.fillText('Ravenclaw', 300, 140); return texture(c, { repeat: false }); })();
   const flag = decal(banner, 1.72, 2.86, -20.33, 2.95, lib.n + .1, 'n', undefined, { emissive: 0xffffff, emissiveMap: banner, emissiveIntensity: .2, side: THREE.DoubleSide, roughness: .95, polygonOffset: false, alphaTest: .5 }); flag.geometry = new THREE.PlaneGeometry(1.72, 2.86, 18, 24); hang(flag.material, now, .055); flag.castShadow = true; touch(flag, 'Whose house is this?', 'house');
   mesh(weld([put(G(.032, 1.9, 14), 0, 0, 0, 0, 0, PI / 2), [-1, 1].flatMap(s => [put(new THREE.SphereGeometry(.06, 18, 14), s * .98), put(new THREE.TorusGeometry(.045, .012, 8, 20), s * .88, 0, 0, 0, PI / 2)])]), M.gold, -20.33, 4.4, lib.n + .1);
@@ -260,12 +289,15 @@ export function buildDen({ T, M, inside, mesh, decal, touch, torch, cat, torches
 
   let hoopT = 0; const cells = { library: flag, court: hoop, music: discs[0] };
   return { RIM, r, GOAL, gw, gh, keeper, soccer, basket, snitch, wings, discs, net, polish, rack, seats, face, cats: [keeper],
+    // Pulls a record or book out, putting back any other. Gives back what is out now, or null if it went back in.
+    pull(id) { const p = pulls.find(p => p.thing.id === id), out = !p.out; for (const q of pulls) if (q.kind === p.kind) q.out = false; p.out = out; return out ? p.thing : null; },
     swish() { hoopT = 1; }, catch(x, y, k = 1) { punch.value.set(x - GOAL.x, y, 0, k); },
     // The nets, the banner, the candles and the records, whether or not the games have loaded. Rooms nobody can see hold still.
     frame(dt, time) {
       if (polish.envMap !== M.gold.envMap) { hoard.envMap = polish.envMap = M.gold.envMap; hoard.needsUpdate = polish.needsUpdate = true; } polish.envMapIntensity = M.gold.envMapIntensity * 2.1; hoard.envMapIntensity = M.gold.envMapIntensity * 1.6;
       const games = shown(cells.court); if (!calm && (games || shown(cells.library))) now.value = time;
       if (games) { hoopT *= 1 - damp(2.4, dt); flick.value = calm || hoopT < .01 ? 0 : hoopT; punch.value.z += dt; if (calm) punch.value.w = 0; }
+      for (const p of pulls) { if (!shown(cells[p.kind])) p.out = false; const goal = p.out ? 1 : 0; if (p.t !== goal) p.at(p.t = calm ? goal : p.t < goal ? Math.min(1, p.t + dt / 1.1) : Math.max(0, p.t - dt / .8)); }
       if (!calm && shown(cells.music)) for (const d of discs) d.rotation.z = -time * .5;
     } };
 }

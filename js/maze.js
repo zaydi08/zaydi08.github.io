@@ -28,7 +28,7 @@ export const LINES = {
   b4_3: 'Every way out of here goes somewhere. Pick one.', a0_2: 'A side passage. It comes out at the project tunnels, eventually.', b6_4: 'A dead end, but a good one.', b0_9: 'You came a long way for this one.', b3_9: 'Nobody has been down here in a while.', a2_2: 'Most people miss this one.', b4_0: 'Not far from the project tunnels now.', b0_7: 'Deep under everything, and still floating.',
   b5_5: 'Small paw prints. They seem to know where they are going.', b2_7: 'The paw prints did not stop here.',
   s0: 'Down to the water, or up to the sky. The painted signs know which.', n0: 'Cut blocks and sledge tracks. Somebody was building something.', e0: 'The great gallery. It only goes up.', e1: 'The air is better up here.', s2: 'It is colder down here. Something is dripping.', s3: 'The steps are wet from here on.', s4: 'A dead end. The cat got here first.', s6: 'Listen. That is the well.',
-  n1: 'Chisel marks, still sharp.', n2: 'Down for the falling stones, up for the birds.', n4: 'Something heavy just landed next door.', n8: 'A dead end with a view, if the falcon turns round.', n9: 'Dust from outside. You are getting high up.', n10: 'Nearly at the top. You can feel the wind.',
+  n1: 'Chisel marks, still sharp.', n2: 'Down for the falling stones, up for the birds.', n4: 'Something heavy just landed next door.', n8: 'A dead end with a view, if the falcon turns round.', n9: 'Dust from outside. You are getting high up.', n10: 'Nearly at the top. Somebody up here types very fast.',
   t0: 'Up here it is warm and dry, which is how paint lasts.', t1: 'Three ways, and no wrong one.', t2: 'Somebody is humming.', t3: 'The walls have been used for working out.', t4: 'It smells of old paper.', u0: 'Older stairs, rougher walls. Down it goes.', u1: 'Halfway down. Mind the edges.', u3: 'The oldest part. The tools were worse then.', u4: 'Is that a ball bouncing?', u7: 'Three ways on, all of them low.', u9: 'Voices, but only other people’s.',
 };
 export const ASIDES = ['The cat went one way. The dust went the other.', 'You have been here before. Probably.', 'The scratched arrows are honest. The statues are not.', 'The builders got lost in here too. They called it design.', 'Listen. No? Good.', 'This one feels right. They all do.', 'The map draws the ways you have walked.', 'That statue was facing the other way.'];
@@ -88,10 +88,11 @@ function drawSheet() {
   return texture(fit(c, 1.3e6), { repeat: false });
 }
 // The second sheet: each hidden room's sign on a patch of plaster, tool marks, damp, a painted band
-const COLOUR = { physics: INK.red, wikipulse: INK.teal, flyover: INK.gold, music: INK.red, math: INK.blue, library: INK.teal, quotes: INK.gold, facts: INK.blue, court: INK.red };
+const COLOUR = { physics: INK.red, wikipulse: INK.teal, flyover: INK.gold, rapid: INK.green, music: INK.red, math: INK.blue, library: INK.teal, quotes: INK.gold, facts: INK.blue, court: INK.red };
 const MARKS = Object.fromEntries([...Object.keys(COLOUR), 'chisel', 'streak', 'band', 'dado', 'glow', 'hand', 'ring'].map((k, i) => [k, i]));
+const MARK_ROWS = Math.ceil(Object.keys(MARKS).length / 4);
 function drawMarks() {
-  const S = 256, c = canvas(S * 4, S * 4), g = c.getContext('2d'), at = (n, f) => { const k = MARKS[n]; g.save(); g.beginPath(); g.rect(k % 4 * S, (k >> 2) * S, S, S); g.clip(); g.translate(k % 4 * S, (k >> 2) * S); f(); g.restore(); };
+  const S = 256, c = canvas(S * 4, S * MARK_ROWS), g = c.getContext('2d'), at = (n, f) => { const k = MARKS[n]; g.save(); g.beginPath(); g.rect(k % 4 * S, (k >> 2) * S, S, S); g.clip(); g.translate(k % 4 * S, (k >> 2) * S); f(); g.restore(); };
   for (const [room, ink] of Object.entries(COLOUR)) at(room, () => {
     g.fillStyle = '#e9d2a2'; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, r = 118 + Math.sin(a * 5 + ink.length + MARKS[room]) * 3 + rnd() * 5, k = 1 / (Math.abs(Math.cos(a)) ** 5 + Math.abs(Math.sin(a)) ** 5) ** .2; g.lineTo(128 + Math.cos(a) * r * Math.min(k, 1.13), 128 + Math.sin(a) * r * Math.min(k, 1.13)); } g.fill();
     g.strokeStyle = ink; g.lineWidth = 7; g.globalAlpha = .85; g.strokeRect(25, 25, 206, 206); g.globalAlpha = 1; g.drawImage(glyph(SIGNS[room], ink === INK.gold ? '#c97a10' : ink, INK.dark, 512), 36, 36, 184, 184);
@@ -108,9 +109,9 @@ function drawMarks() {
 }
 // Collects flat rectangles cut from a sheet, and turns them into one mesh
 class Decals {
-  constructor(sheet = SHEET) { this.at = sheet; this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
+  constructor(sheet = SHEET) { this.at = sheet; this.rows = sheet === MARKS ? MARK_ROWS : 4; this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   add(tile, o, U, W, w, h, { flip = false, ink = [1, 1, 1, 1], v = [0, 1] } = {}) { // `o` is the middle
-    const k = this.at[tile], n = U.clone().cross(W).normalize(), s = this.p.length / 3, e = .004; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { this.p.push(o.x + U.x * (a - .5) * w + W.x * (b - .5) * h, o.y + U.y * (a - .5) * w + W.y * (b - .5) * h, o.z + U.z * (a - .5) * w + W.z * (b - .5) * h); this.n.push(n.x, n.y, n.z); const x = flip ? 1 - a : a, y = v[0] + (v[1] - v[0]) * b; this.u.push((k % 4 + e + x * (1 - 2 * e)) / 4, 1 - ((k >> 2) + 1 - e - y * (1 - 2 * e)) / 4); this.c.push(...ink); }
+    const k = this.at[tile], n = U.clone().cross(W).normalize(), s = this.p.length / 3, e = .004; for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { this.p.push(o.x + U.x * (a - .5) * w + W.x * (b - .5) * h, o.y + U.y * (a - .5) * w + W.y * (b - .5) * h, o.z + U.z * (a - .5) * w + W.z * (b - .5) * h); this.n.push(n.x, n.y, n.z); const x = flip ? 1 - a : a, y = v[0] + (v[1] - v[0]) * b; this.u.push((k % 4 + e + x * (1 - 2 * e)) / 4, 1 - ((k >> 2) + 1 - e - y * (1 - 2 * e)) / this.rows); this.c.push(...ink); }
     this.i.push(s, s + 1, s + 2, s, s + 2, s + 3);
   }
   mesh(mat, parent) { if (!this.i.length) return; const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(this.i); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; parent.add(m); return m; }

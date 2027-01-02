@@ -11,6 +11,7 @@ export const ROOMS = {
   east:   { x: [8, 13], z: [-26.5, -23.5], h: 3.6, open: 'ew' },
   projects: { x: [13, 33], z: [-31.5, -18.5], h: 7, d: [['w', -25, 3, 3.6], ['n', 28, 2.2, 3, 't'], ['s', 28, 2.2, 3, 't'], ['e', -25, 2.2, 3, 't']], fancy: 1 },
   sky:    { x: [35, 48], z: [-32, -18], h: 8.6, d: [['w', -25, 2.2, 3, 't']], fancy: 1, far: 1, at: [19.7, 6.4, 0] },       // Flyover, up high
+  rapid:  { x: [45.6, 57], z: [-50.7, -39.2], h: 6.6, d: [['s', 51.3, 2.2, 3, 't']], fancy: 1, far: 1, at: [0, 6.4, 0] },     // Rapid, up high too
   stones: { x: [20, 36], z: [-50, -33], h: 8.5, d: [['s', 28, 2.2, 3, 't']], fancy: 1, at: [9.3, -6.4, -14.9] },             // the physics engine, further down
   well:   { x: [21, 35], z: [-17, -5], h: 7.2, d: [['w', -14.2, 2.2, 3, 't']], fancy: 1, at: [27.5, -9.6, 0] },              // WikiPulse, at the bottom
   west:   { x: [-13, -8], z: [-26.5, -23.5], h: 3.6, open: 'ew' },
@@ -46,8 +47,8 @@ export const CHAMBERS = {
 export const NODE = {
   start: [17, 3.4, 47], path: [1.5, 1.9, 20], gate: [0, 1.75, 5], sideDoor: [0, 1.7, -7.4], entry: [0, 1.7, -13], climb1: [9, 9, 17], climb2: [8, 34, -8], climb3: [9, 55, -25], summit: [7.5, 58.6, -35],
   hall: [0, 1.85, -17.4], hw: [-2, 1.7, -23.4], he: [2, 1.7, -23.4], hn: [-2.3, 1.7, -28], doorW: [-7, 1.7, -25], doorE: [7, 1.7, -25], doorN: [0, 1.7, -32.5], portrait: [-1, 2.15, -30.1],
-  projects: [13.9, 2.2, -25], turnLeft: [23.8, 2.3, -21.4], turnRight: [23.8, 2.3, -28.6], fork: [27.6, 1.9, -25], doorP: [28, 1.7, -31.2], doorQ: [28, 1.7, -18.8], straight: [23.4, 2.3, -25], doorF: [32.6, 1.8, -25],
-  stones: place('stones', [28, 2.3, -34]), well: place('well', [28, 2.1, -16.4]), wellSide: place('well', [22.6, 1.8, -14.6]), flyover: place('sky', [35.6, 3.6, -25]), flyFind: place('sky', [43.4, 3.3, -25.2]),
+  projects: [13.9, 2.2, -25], turnLeft: [23.8, 2.3, -21.4], turnRight: [23.8, 2.3, -28.6], fork: [27.6, 1.9, -25], doorP: [28, 1.7, -31.2], doorQ: [28, 1.7, -18.8], straight: [23.4, 2.3, -25.9], farRight: [23.4, 2.3, -24.1], doorF: [32.6, 1.8, -25],
+  stones: place('stones', [28, 2.3, -34]), well: place('well', [28, 2.1, -16.4]), wellSide: place('well', [22.6, 1.8, -14.6]), flyover: place('sky', [35.6, 3.6, -25]), flyFind: place('sky', [43.4, 3.3, -25.2]), rapid: place('rapid', [51.3, 2.2, -40.3]),
   work: [-13.9, 2.05, -25], bend: [-.3, 1.7, -36.4], side: [-5, 1.7, -37.1], north: [0, 1.7, -38], tomb: [0, 3.1, -41.3], crack: [4.9, 1.75, -45.8],
   treasury: [-9.2, 2.2, -38], goldW: [-18.4, 1.7, -40.6], goldN: [-14, 1.7, -44.4], pool: [-7.8, 2.6, -60.4],
 };
@@ -55,7 +56,7 @@ for (const [k, c] of Object.entries(CHAMBERS)) { NODE[k] = place(k, c.stand); co
 export const LINKS = `start-path path-gate gate-entry gate-sideDoor sideDoor-entry entry-hall path-climb1 climb1-climb2 climb2-climb3 climb3-summit
   hall-hw hall-he hw-doorW he-doorE hw-hn he-doorN hn-doorN doorW-hn doorE-doorN hw-portrait hn-portrait
   doorE-projects projects-turnLeft projects-turnRight turnLeft-turnRight turnLeft-fork turnRight-fork fork-doorP fork-doorQ fork-doorF
-  projects-straight straight-doorF straight-turnLeft straight-turnRight straight-fork flyover-flyFind well-wellSide
+  projects-straight straight-doorF straight-turnLeft straight-turnRight straight-fork projects-farRight farRight-doorF farRight-turnLeft farRight-turnRight farRight-fork straight-farRight flyover-flyFind well-wellSide
   doorW-work doorN-bend bend-north bend-side side-treasury north-tomb tomb-crack treasury-goldW treasury-goldN goldW-goldN
   music-musicIn math-mathIn library-libraryIn quotes-quotesIn facts-factsIn court-courtIn`.split(/\s+/).map(l => l.split('-'));
 
@@ -102,7 +103,7 @@ for (const [k, P] of Object.entries(PLANS)) P.rows.forEach((row, r) => [...row].
 }));
 // The tunnels that climb and fall. A crossing is [x, height of its floor, z], and joined ones must lie straight along x or z.
 const SPOTS = {
-  // Project hall: south door to WikiPulse at the bottom, north door to the physics engine, east door up the great gallery to Flyover
+  // Project hall: south door to WikiPulse at the bottom, north door to the physics engine, east door up the great gallery to Flyover and Rapid
   c: { s0: [28, 0, -14.2], s1: [37.3, 0, -14.2], s2: [28, -3.2, -6.4], s3: [37.3, -3.2, -6.4], s4: [21, -3.2, -6.4], s5: [45.1, -6.4, -6.4], s6: [45.1, -9.6, -14.2],
     n0: [28, 0, -35.8], n1: [28, 3.2, -43.6], n2: [37.3, -3.2, -35.8], n4: [37.3, -6.4, -43.6], n5: [45.1, -3.2, -35.8], n6: [45.1, -6.4, -28], n7: [37.3, 3.2, -43.6], n8: [23, 3.2, -43.6], n9: [37.3, 6.4, -35.8], n10: [51.3, 6.4, -35.8],
     e0: [37.3, 0, -25], e1: [51.3, 6.4, -25] },
@@ -126,7 +127,7 @@ export const DOORS = [
   { cross: 'b4_3', side: 'w', at: 6.5, stop: 'burial', name: 'Burial chamber', node: 'crack' },
   { cross: 'b0_7', side: 'w', at: -7, stop: 'passages', name: 'The sunken chamber', node: 'pool' },
   { cross: 's0', side: 'n', at: -18.5, stop: 'projects', name: 'Project hall', node: 'doorQ' }, { cross: 'n0', side: 's', at: -31.5, stop: 'projects', name: 'Project hall', node: 'doorP' }, { cross: 'e0', side: 'w', at: 33, stop: 'projects', name: 'Project hall', node: 'doorF' },
-  { cross: 's6', side: 'e', at: 48.5, stop: 'wikipulse', name: 'WikiPulse', node: 'wellSide' }, { cross: 'n4', side: 'n', at: -47.9, stop: 'physics', name: 'Physics engine', node: 'stones' }, { cross: 'e1', side: 'e', at: 54.7, stop: 'flyover', name: 'Flyover', node: 'flyover' },
+  { cross: 's6', side: 'e', at: 48.5, stop: 'wikipulse', name: 'WikiPulse', node: 'wellSide' }, { cross: 'n4', side: 'n', at: -47.9, stop: 'physics', name: 'Physics engine', node: 'stones' }, { cross: 'e1', side: 'e', at: 54.7, stop: 'flyover', name: 'Flyover', node: 'flyover' }, { cross: 'n10', side: 'n', at: -39.2, stop: 'rapid', name: 'Rapid', node: 'rapid' },
   { cross: 't0', side: 'e', at: -20, stop: 'treasury', name: 'The treasury', node: 'goldW' }, { cross: 'u0', side: 's', at: -46, stop: 'treasury', name: 'The treasury', node: 'goldN' },
   { cross: 't2', side: 'w', at: -35.5, stop: 'music', name: 'Music', node: 'musicIn' }, { cross: 't3', side: 'w', at: -35.5, stop: 'math', name: 'Math', node: 'mathIn' }, { cross: 't4', side: 'n', at: -59.6, stop: 'library', name: 'Books', node: 'libraryIn' },
   { cross: 'u9', side: 'w', at: -33, stop: 'quotes', name: 'Quotes', node: 'quotesIn' }, { cross: 'u3', side: 'e', at: -10.6, stop: 'facts', name: 'Fun facts', node: 'factsIn' }, { cross: 'u4', side: 'n', at: -81.1, stop: 'court', name: 'The court', node: 'courtIn' },
@@ -160,10 +161,10 @@ export function follow(id, side) {
 
 // ---------- Clues ----------
 // Every hidden room has a sign of its own. It is painted by each way that leads there, so the tunnels can be read.
-export const SIGNS = { physics: '𓉴', wikipulse: '𓈖', flyover: '𓅃', music: '𓏣', math: '𓂀', library: '𓏞', quotes: '𓂋', facts: '𓀁', court: '𓇳' };
-const HOME = { c: ['physics', 'wikipulse', 'flyover'], d: ['music', 'math', 'library', 'quotes', 'facts', 'court'] };
+export const SIGNS = { physics: '𓉴', wikipulse: '𓈖', flyover: '𓅃', rapid: '𓃹', music: '𓏣', math: '𓂀', library: '𓏞', quotes: '𓂋', facts: '𓀁', court: '𓇳' };
+const HOME = { c: ['physics', 'wikipulse', 'flyover', 'rapid'], d: ['music', 'math', 'library', 'quotes', 'facts', 'court'] };
 // What each door into the tunnels is there for: its lintel and its button carry these signs
-export const BEHIND = { n0: ['physics'], s0: ['wikipulse'], e0: ['flyover'], t0: ['music', 'math', 'library'], u0: ['quotes', 'facts', 'court'] };
+export const BEHIND = { n0: ['physics'], s0: ['wikipulse'], e0: ['flyover', 'rapid'], t0: ['music', 'math', 'library'], u0: ['quotes', 'facts', 'court'] };
 export const CLUES = {}; // crossing -> side -> the rooms that way, nearest first
 for (const [net, goals] of Object.entries(HOME)) for (const goal of goals) {
   const door = DOORS.find(d => d.stop === goal), { far, prev } = measure(door.cross);
