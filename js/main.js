@@ -29,7 +29,7 @@ const STOPS = [
   { id: 'physics', name: 'Physics engine', text: 'Tap the pyramid to throw a stone at it.', inside: 'projects', node: 'stones', look: place('stones', [28, 2.2, -41.5]) },
   { id: 'flyover', name: 'Flyover', text: 'A cat is under this sand with a recorder. Send a plane over.', inside: 'projects', node: 'flyover', look: place('sky', [42.6, .95, -25]) },
   { id: 'rapid', name: 'Rapid', inside: 'projects', node: 'rapid', look: place('rapid', [51.3, 2.15, -50.7]) },
-  { id: 'work', name: 'The mine', text: 'Hop in the cart. It stops at every job I’ve had.', node: 'work', look: [-20.6, 1.9, -25] },
+  { id: 'work', name: 'The mine', text: 'Hop in the cart. It starts at my current job and goes back in time.', node: 'work', look: [-20.6, 1.9, -25] },
   { id: 'treasury', name: 'The treasury', text: 'What I’m into, in six rooms. The west door goes up and the north door goes down.', node: 'treasury', look: [-15.6, 2, -45.7] },
   { id: 'music', name: 'Music', text: 'Eight albums I love. Tap one to pull it out.', inside: 'treasury', node: 'music' },
   { id: 'math', name: 'Math', text: 'Tap a trophy.', inside: 'treasury', node: 'math' },
@@ -41,14 +41,13 @@ const STOPS = [
   { id: 'passages', name: 'The sunken chamber', text: 'Deep under everything, and still floating.', inside: 'burial', node: 'pool', look: [-13.8, 1.35, -60.4] },
   { id: 'summit', name: 'The summit', text: 'Best view in Egypt. The stars will talk if you ask.', node: 'summit', look: [7.5 - .8 * 20, 59.2, -35 - .6 * 20] },
 ];
-// Where the mine cart stops, in order. `scroll` is the card in index.html it opens.
+// Where the mine cart stops: the current job first, then back in time. A new job goes in at the front. `scroll` is the card in index.html it opens.
 const RIDE = [
   { name: 'The mine' },
-  { name: 'Stray Studios', text: 'Freelance web developer. January 2026 to now.', scroll: 'stray-studios' },
-  { name: 'Pulsar Microelectronics', text: 'Software engineering intern. May to August 2026.', scroll: 'pulsar' },
   { name: 'CS 128', text: 'Teaching assistant, University of Illinois. December 2026 to now.', scroll: 'cs-128' },
-  { name: 'Coming next', text: 'Still digging this one.' },
-];
+  { name: 'Pulsar Microelectronics', text: 'Software engineering intern. May to August 2026.', scroll: 'pulsar' },
+  { name: 'Still digging', text: 'End of the line, for now.' },
+], END = RIDE.length - 1;
 const CAT = ['The cat allows it.', 'The cat has reviewed your code. The cat has notes.', 'The cat was worshipped here once. It has not forgotten.', 'The cat knows the way through the passages. It will not be telling you.', 'You have petted the cat enough. The cat disagrees.'];
 
 const MASTER = ['The station master has checked your ticket. It is a leaf. It will do.', 'The 3 o’clock cart left in 2560 BC. The next one is yours.', 'Keep your paws inside the cart.'];
@@ -95,7 +94,7 @@ async function start() {
     music: from('music', -42.5, 6, -40.4, 70, 0xffd8b0), math: from('math', -41.6, 6.4, -52, 75, 0xffe6c0), library: from('library', -25, 6, -64.6, 65, 0xffd6a4), quotes: from('quotes', -40.4, 5.6, -69.4, 55, 0xffd9b0), facts: from('facts', -4.6, 5, -72.4, 70, 0xffe2ba), court: from('court', -14, 8, -89, 120, 0xffe6c0),
     work: [-20.6, 6, -25, 140, 0xffdcae], treasury: [-14.4, 7, -41.4, 150, 0xffcf80], burial: [0, 5.6, -46.4, 85, 0xb4ccff], passages: [-14.4, 5.6, -60.4, 120, 0xa8d4ff] };
   // The cave roof over a stop in the mine. `k` fades the light in.
-  function caveLight(n, k = 1) { const a = W.work.looks[n], f = W.work.mine.halts[n]; W.work.mine.seat(f, beam.position); beam.target.position.copy(a).y -= .6; beam.position.lerp(a, n === 4 ? .3 : .42).y += 2.1; beam.angle = .78; beam.intensity = 38 * k; beam.color.set(0xffdca8); shaft.cone.visible = false; shaft.beam.k.value = 0; }
+  function caveLight(n, k = 1) { const a = W.work.looks[n], f = W.work.mine.halts[n]; W.work.mine.seat(f, beam.position); beam.target.position.copy(a).y -= .6; beam.position.lerp(a, n === END ? .3 : .42).y += 2.1; beam.angle = .78; beam.intensity = 38 * k; beam.color.set(0xffdca8); shaft.cone.visible = false; shaft.beam.k.value = 0; }
   let beamK = 0;
   function setBeam(id, k = 1) {
     const b = BEAMS[id], q = id === 'physics', y = b?.[5] || 0; beamK = b ? b[3] : 0; beam.intensity = beamK * k; shaft.cone.visible = !!b && id !== 'flyover' && id !== 'rapid'; shaft.beam.k.value = shaft.cone.visible ? k : 0; if (!b) return;
@@ -307,15 +306,15 @@ async function start() {
     if (s.id === 'rapid') { $('plate').children[1].textContent = rapidRoom.text; const q = rapidRoom.state; b(rapidRoom.primary, () => rapidRoom.act(), 'lead'); if (rapidRoom.asks && !q.sent) for (const [t, k] of [['Add “please”', 'please'], [rapidRoom.asks.twist[0], 'twist']]) { b(t, () => rapidRoom.again(k)); T.lastChild.disabled = q.typing; } else b('Type your own', () => scroll(rapidRoom.card(), true)); b('Read about it', () => act('rapid')); }
     if (s.id === 'work' && !car) { b('Hop in', () => rideTo(1), 'lead small'); b('Weigh a resume', () => act('weigh')); }
     if (car && N.scroll) b('Read about it', () => act(N.scroll));
-    if (car === 4) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
+    if (car === END) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
     if (s.id === 'burial' && !cross) { if (lidGo) { $('plate').children[1].textContent = 'Pick one to say hello.'; W.links.all.forEach(L => { const a = L.a.cloneNode(true); a.className = 'icon'; T.append(a); }); } else b('Open it', () => act('contact'), 'lead'); }
     if (s.id === 'passages') b('Fun fact', () => act('fact', 2), 'lead');
     if (s.id === 'summit') b('Ask the stars', () => act('stars'));
-    const last = n === list.length - 1; $('next').children[0].textContent = last ? 'Start over' : s.id === 'work' && !car ? 'Hop in' : car && car < 4 ? 'Ride on' : 'Next'; $('next').setAttribute('aria-label', last ? 'Back to the first room' : s.id === 'work' && !car ? 'Hop in the mine cart' : 'Next stop');
-    $('progress').style.width = `${(n + car / 5) / (list.length - 1) * 100}%`;
+    const last = n === list.length - 1; $('next').children[0].textContent = last ? 'Start over' : s.id === 'work' && !car ? 'Hop in' : car && car < END ? 'Ride on' : 'Next'; $('next').setAttribute('aria-label', last ? 'Back to the first room' : s.id === 'work' && !car ? 'Hop in the mine cart' : 'Next stop');
+    $('progress').style.width = `${(n + car / RIDE.length) / (list.length - 1) * 100}%`;
     drawMap();
   }
-  $('next').onclick = () => { if (trip?.narrow && !trip.mine && $('next').children[0].textContent === 'Skip') { fade = calm ? 0 : 1; return trip.done(); } if (riding()) { if (trip) { while (trip) trip.done(); return; } if (car < 4) return rideTo(car + 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[n === l.length - 1 ? 1 : n + 1])); };
+  $('next').onclick = () => { if (trip?.narrow && !trip.mine && $('next').children[0].textContent === 'Skip') { fade = calm ? 0 : 1; return trip.done(); } if (riding()) { if (trip) { while (trip) trip.done(); return; } if (car < END) return rideTo(car + 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[n === l.length - 1 ? 1 : n + 1])); };
   $('back').onclick = () => { if (riding()) { const k = trip ? trip.n : car; if (k) return rideTo(k - 1); } const l = shown(), n = l.indexOf(STOPS[trip ? trip.to : here]); go(STOPS.indexOf(l[Math.max(0, n - 1)])); };
   $('enter').onclick = () => go(1);
 
