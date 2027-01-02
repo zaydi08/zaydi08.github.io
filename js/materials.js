@@ -70,7 +70,7 @@ export const MOODS = {
   summit: M({ sky: 0x8d9cc0, ground: 0x6e5644, fill: .9, fog: 0xa88a70, env: .6, shade: 0x1c2233, light: 0xffeedb, bright: 1.12, lift: .03 }),
   entry: M({ fill: .3 }), hall: M({ fill: .36 }), projects: M({ fill: .36, sky: 0x86a0dc }),
   well: M({ sky: 0x4fc4d8, ground: 0x145a66, fill: .62, fog: 0x04161c, lamp: 0xffb074, lamps: .62, shade: 0x032a38, light: 0xe2f4f0, env: .45 }),
-  stones: M({ sky: 0x9ab0d4, fill: .44, lamp: 0xffbb7e }), sky: M({ sky: 0x7f93d8, fill: .5, ground: 0x5e4630, fog: 0x100c14 }),
+  stones: M({ sky: 0x9ab0d4, fill: .44, lamp: 0xffbb7e }), sky: M({ sky: 0x7f93d8, fill: .5, ground: 0x5e4630, fog: 0x100c14 }), rapid: M({ sky: 0x7fb0c8, fill: .46, ground: 0x4e4030, fog: 0x0a0c10, lamp: 0xffb274, lamps: .8 }),
   work: M({ sky: 0x8ea4c4, fill: .42, lamps: .95 }), mine: M({ sky: 0x5a7fa8, ground: 0x2c2620, fill: .34, fog: 0x080a0e, thick: .03, lamp: 0xffac66, shade: 0x0a1822, env: .4 }),
   treasury: M({ sky: 0xb08a58, ground: 0x7a4a18, fill: .5, fog: 0x1c0f04, lamp: 0xffc07c, lamps: 1.05, shade: 0x14141f, light: 0xfff2da, env: .8 }),
   tomb: M({ sky: 0x5a78c0, ground: 0x1c1a2a, fill: .24, fog: 0x050509, thick: .034, lamp: 0xffa866, lamps: .62, shade: 0x050e2a, env: .42 }),

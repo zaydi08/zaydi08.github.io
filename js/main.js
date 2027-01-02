@@ -13,6 +13,7 @@ import { startStones } from './stones.js';
 import { setShine } from './quotes.js';
 import { startPlay } from './play.js';
 import { startFlyover } from './flyover.js';
+import { startRapid } from './rapid.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -23,10 +24,11 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STOPS = [
   { id: 'gate', name: 'The gate', node: 'gate', look: [0, 9, 0] },
   { id: 'hall', name: 'Hall of Zayd', text: 'Pet the cat, or write your name in hieroglyphs.', node: 'hall', look: [0, 2.75, -26] },
-  { id: 'projects', name: 'The project hall', text: 'Three projects, each at the end of its own tunnel. Pick a door and follow the painted signs.', node: 'projects', look: [24, 2.7, -25] },
+  { id: 'projects', name: 'The project hall', text: 'Four projects, each at the end of a tunnel. Pick a door and follow the painted signs.', node: 'projects', look: [24, 2.7, -25] },
   { id: 'wikipulse', name: 'WikiPulse', text: 'Each light is a real Wikipedia edit.', inside: 'projects', node: 'well', look: place('well', [28, 2.95, -10.4]) },
   { id: 'physics', name: 'Physics engine', text: 'Tap the pyramid to throw a stone at it.', inside: 'projects', node: 'stones', look: place('stones', [28, 2.2, -41.5]) },
   { id: 'flyover', name: 'Flyover', text: 'A cat is under this sand with a recorder. Send a plane over.', inside: 'projects', node: 'flyover', look: place('sky', [42.6, .95, -25]) },
+  { id: 'rapid', name: 'Rapid', inside: 'projects', node: 'rapid', look: place('rapid', [51.3, 2.15, -50.7]) },
   { id: 'work', name: 'The mine', text: 'Hop in the cart. It stops at every job I’ve had.', node: 'work', look: [-20.6, 1.9, -25] },
   { id: 'treasury', name: 'The treasury', text: 'What I’m into, in six rooms. The west door goes up and the north door goes down.', node: 'treasury', look: [-15.6, 2, -45.7] },
   { id: 'music', name: 'Music', text: 'Eight albums I love. Tap one to pull it out.', inside: 'treasury', node: 'music' },
@@ -89,14 +91,14 @@ async function start() {
   const shaft = makeShaft(low ? 260 : 620); scene.add(shaft.cone, shaft.dust);
   // x, y, z, strength, colour. Warm where people gather, cold where they don't.
   const from = (room, x, y, z, k, c) => [...place(room, [x, y, z]), k, c, ROOMS[room].at[1]]; // for rooms that are not on the ground floor
-  const BEAMS = { hall: [0, 8, -24.6, 210, 0xffdfae], projects: [24.4, 7, -25, 140, 0xffe2ba], wikipulse: from('well', 28, 7.2, -10.4, 70, 0x9fe8f0), physics: from('stones', 29.4, 8.4, -40.4, 135, 0xffe0b0), flyover: from('sky', 42.6, 8.6, -24.6, 95, 0xffd9b0),
+  const BEAMS = { hall: [0, 8, -24.6, 210, 0xffdfae], projects: [24.4, 7, -25, 140, 0xffe2ba], wikipulse: from('well', 28, 7.2, -10.4, 70, 0x9fe8f0), physics: from('stones', 29.4, 8.4, -40.4, 135, 0xffe0b0), flyover: from('sky', 42.6, 8.6, -24.6, 95, 0xffd9b0), rapid: from('rapid', 51.3, 6.6, -45.4, 80, 0xffe2ba),
     music: from('music', -42.5, 6, -40.4, 70, 0xffd8b0), math: from('math', -41.6, 6.4, -52, 75, 0xffe6c0), library: from('library', -25, 6, -64.6, 65, 0xffd6a4), quotes: from('quotes', -40.4, 5.6, -69.4, 55, 0xffd9b0), facts: from('facts', -4.6, 5, -72.4, 70, 0xffe2ba), court: from('court', -14, 8, -89, 120, 0xffe6c0),
     work: [-20.6, 6, -25, 140, 0xffdcae], treasury: [-14.4, 7, -41.4, 150, 0xffcf80], burial: [0, 5.6, -46.4, 85, 0xb4ccff], passages: [-14.4, 5.6, -60.4, 120, 0xa8d4ff] };
   // The cave roof over a stop in the mine. `k` fades the light in.
   function caveLight(n, k = 1) { const a = W.work.looks[n], f = W.work.mine.halts[n]; W.work.mine.seat(f, beam.position); beam.target.position.copy(a).y -= .6; beam.position.lerp(a, n === 4 ? .3 : .42).y += 2.1; beam.angle = .78; beam.intensity = 38 * k; beam.color.set(0xffdca8); shaft.cone.visible = false; shaft.beam.k.value = 0; }
   let beamK = 0;
   function setBeam(id, k = 1) {
-    const b = BEAMS[id], q = id === 'physics', y = b?.[5] || 0; beamK = b ? b[3] : 0; beam.intensity = beamK * k; shaft.cone.visible = !!b && id !== 'flyover'; shaft.beam.k.value = shaft.cone.visible ? k : 0; if (!b) return;
+    const b = BEAMS[id], q = id === 'physics', y = b?.[5] || 0; beamK = b ? b[3] : 0; beam.intensity = beamK * k; shaft.cone.visible = !!b && id !== 'flyover' && id !== 'rapid'; shaft.beam.k.value = shaft.cone.visible ? k : 0; if (!b) return;
     beam.color.set(b[4]); shaft.beam.tint.copy(beam.color); beam.position.set(b[0], b[1] - .05, b[2]); beam.target.position.set(b[0] - (q ? 1.6 : 0), y, b[2] - (q ? 1.4 : .4)); beam.angle = q ? .72 : .45; shaft.aim(beam.position, beam.target.position, .4, (b[1] - y) * (q ? .55 : .3));
   }
 
@@ -225,7 +227,7 @@ async function start() {
     if (i) try { history.replaceState(null, '', '#' + s.id); } catch {}
     signs(); settleRooms(s.id); if (i) D.openGate(true); reveal = calm ? 0 : Math.max(reveal, .5);
   }
-  let reveal = 0; const settleRooms = id => { stones?.active(id === 'physics'); wellRoom.active(id === 'wikipulse'); flyRoom.active(id === 'flyover'); play?.active(id); };
+  let reveal = 0; const settleRooms = id => { stones?.active(id === 'physics'); wellRoom.active(id === 'wikipulse'); flyRoom.active(id === 'flyover'); rapidRoom.active(id === 'rapid'); play?.active(id); };
   // ---------- Signs on the ways out ----------
   const EXITS = {
     hall: [['work', 'Work', -7.8, 2.6, -25], ['projects', 'Projects', 7.8, 2.6, -25], ['treasury', 'Treasury', -2.7, 1, -33], ['burial', 'Burial chamber', 2.7, 1, -33], ['@a0_2', 'Side passage', 1.7, 2, -8]],
@@ -275,7 +277,8 @@ async function start() {
     portrait: { room: 'hall', button: 'Portrait', text: 'The pharaoh himself. Photographed, not painted.', look: [-8, 3.25, -30.1] },
     turnLeft: { room: 'projects', button: 'Turn left', name: 'Physics engine', text: '3D rigid bodies, from scratch in C++23. The tunnel by the poster goes down to it.', look: [24.6, 2.75, -31.5], tall: [22.3, 2.75, -31.5], demo: 'physics', tunnel: 'n0', scroll: 'physics-engine' },
     turnRight: { room: 'projects', button: 'Turn right', name: 'WikiPulse', text: 'Spots breaking news from Wikipedia edits. It is at the very bottom.', look: [24.6, 2.75, -18.5], tall: [22.3, 2.75, -18.5], demo: 'wikipulse', tunnel: 's0', scroll: 'wiki-pulse' },
-    straight: { room: 'projects', button: 'Go straight', name: 'Flyover', text: 'Placed a real video, about 90 m off, by the planes overhead. Climb the gallery to reach it.', look: [33, 2.75, -25.4], tall: [33, 2.75, -27.4], demo: 'flyover', tunnel: 'e0', scroll: 'flyover' },
+    straight: { room: 'projects', button: 'Far left', name: 'Flyover', text: 'Placed a real video, about 90 m off, by the planes overhead. Climb the gallery to reach it.', look: [33, 2.75, -28], tall: [33, 2.75, -29.1], demo: 'flyover', tunnel: 'e0', scroll: 'flyover' },
+    farRight: { room: 'projects', button: 'Far right', name: 'Rapid', text: 'An AI chat that answers before you press send. Up the gallery, then left.', look: [33, 2.75, -22], tall: [33, 2.75, -20.9], demo: 'rapid', tunnel: 'e0', scroll: 'rapid' },
     flyFind: { room: 'flyover', button: 'See its real find', name: 'Oyster Bay, New York', text: 'All it had was the sound, the date and “mainland US”.', look: place('sky', [43.4, 2.9, -31.9]), back: place('sky', [43.4, 3.1, -20.6]) },
   };
   let nook = null;
@@ -301,6 +304,7 @@ async function start() {
     if (s.id === 'physics') { b('Read about it', () => act('physics-engine')); if (stones) { b('Blast', () => stones.blast()); b(stones.floating() ? 'Gravity on' : 'Gravity off', e => { e.textContent = stones.gravity() ? 'Gravity on' : 'Gravity off'; }); b('Rebuild', () => stones.rebuild()); } }
     if (nook === 'flyFind') { b('Read about it', () => act('oyster-bay'), 'lead'); b('Back to the sand', () => go(here)); }
     if (s.id === 'flyover' && !nook) { $('plate').children[1].textContent = flyRoom.text; if (flyRoom.found) b('Hide again', () => flyRoom.hide(), 'lead'); else if (flyRoom.left) { b(flyRoom.left === 5 ? 'Send a plane' : 'Send another plane', () => flyRoom.send(), 'lead'); T.lastChild.disabled = flyRoom.busy; } b(NOOKS.flyFind.button, () => visit('flyFind')); b('Read about it', () => act('flyover')); }
+    if (s.id === 'rapid') { $('plate').children[1].textContent = rapidRoom.text; const q = rapidRoom.state; b(rapidRoom.primary, () => rapidRoom.act(), 'lead'); if (rapidRoom.asks && !q.sent) for (const [t, k] of [['Add “please”', 'please'], [rapidRoom.asks.twist[0], 'twist']]) { b(t, () => rapidRoom.again(k)); T.lastChild.disabled = q.typing; } else b('Type your own', () => scroll(rapidRoom.card(), true)); b('Read about it', () => act('rapid')); }
     if (s.id === 'work' && !car) { b('Hop in', () => rideTo(1), 'lead small'); b('Weigh a resume', () => act('weigh')); }
     if (car && N.scroll) b('Read about it', () => act(N.scroll));
     if (car === 4) { b('Say hello', () => go(byId('burial'))); b('Ride back up', () => rideTo(0)); }
@@ -320,8 +324,8 @@ async function start() {
   const LINE = `<path d="M${mine.path.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#7b4d28" stroke-width="1.3" stroke-dasharray="1.6 1.1"/>${mine.stops.slice(1).map(p => `<circle cx="${p[0]}" cy="${p[2]}" r="1.9" fill="#1f4f95"/>`).join('')}`;
   function drawMap() {
     // Rooms down the tunnels show up once they have been found, and tunnels once they have been walked. Dashes are below ground level, thin lines above it.
-    const HIDDEN = { sky: 'flyover', stones: 'physics', well: 'wikipulse', pool: 'passages', music: 'music', math: 'math', library: 'library', quotes: 'quotes', facts: 'facts', court: 'court' };
-    const r = Object.entries(ROOMS).filter(([k]) => !HIDDEN[k] || found.has(HIDDEN[k])).map(([k, { x, z, at: [a, , c] = [0, 0, 0] }]) => `<rect class="room" x="${x[0] + a}" y="${z[0] + c}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', sky: '#b8447f', tomb: '#173f86', treasury: '#8a3f7a', pool: '#1d6a8a', work: '#1f4f95', projects: '#c4553a', music: '#9c2a1b', math: '#1f4f95', library: '#1d8a86', quotes: '#c0862f', facts: '#b8447f', court: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
+    const HIDDEN = { sky: 'flyover', rapid: 'rapid', stones: 'physics', well: 'wikipulse', pool: 'passages', music: 'music', math: 'math', library: 'library', quotes: 'quotes', facts: 'facts', court: 'court' };
+    const r = Object.entries(ROOMS).filter(([k]) => !HIDDEN[k] || found.has(HIDDEN[k])).map(([k, { x, z, at: [a, , c] = [0, 0, 0] }]) => `<rect class="room" x="${x[0] + a}" y="${z[0] + c}" width="${x[1] - x[0]}" height="${z[1] - z[0]}" fill="${{ hall: '#c0862f', well: '#1d8a86', stones: '#9c2a1b', sky: '#b8447f', rapid: '#56743f', tomb: '#173f86', treasury: '#8a3f7a', pool: '#1d6a8a', work: '#1f4f95', projects: '#c4553a', music: '#9c2a1b', math: '#1f4f95', library: '#1d8a86', quotes: '#c0862f', facts: '#b8447f', court: '#c4553a' }[k] || '#8a6330'}"/>`).join('');
     const p = here && STOPS[here].id !== 'summit' ? pos : { x: 0, z: STOPS[here].id === 'summit' ? -42 : 1 };
     $('map').innerHTML = `<svg viewBox="-69 -96 138 102" role="img" aria-label="Floor plan of the pyramid">${r}${LINE}${[...walked].map(w => { const [a, b] = w.split('|').map(k => CROSS[k]), y = (a.y + b.y) / 2; return `<path class="walked${y < 0 ? ' low' : y > 0 ? ' high' : ''}" d="M${a.x} ${a.z}L${b.x} ${b.z}"/>`; }).join('')}<circle cx="${p.x}" cy="${Math.min(p.z, 1)}" r="1.5" fill="#fff" stroke="#2a1709" stroke-width=".7"/></svg><ul>${shown().filter(s => !s.inside).map(s => `<li><button data-i="${STOPS.indexOf(s)}" ${STOPS[here] === s || STOPS[here].inside === s.id ? 'aria-current="true"' : ''}>${s.name}${PLAIN[s.id] ? `<small>${PLAIN[s.id]}</small>` : ''}</button></li>`).join('')}</ul>`;
   }
@@ -349,8 +353,8 @@ async function start() {
     if (a === 'goto') return go(byId(i));
     if (a === 'dig') return STOPS[here].id === 'flyover' ? flyRoom.dig(ray.ray) : go(byId('flyover')); // seen through the doorway, it leads in
     if (a === 'find') return STOPS[here].id !== 'flyover' ? go(byId('flyover')) : nook === 'flyFind' ? act('oyster-bay') : visit('flyFind');
+    if (a === 'oracle') return STOPS[here].id === 'rapid' ? rapidRoom.act() : go(byId('rapid'));
     if (a === 'nook') return visit(i);
-    if (a === 'next') return say('Reserved for the next project. The cat is holding the spot.');
     if (a === 'ride') return rideTo(i);
     if (a === 'soon') { sound.stone(.5); return say(SOON[knocks++ % SOON.length]); }
     if (a === 'master') { W.work.master && (W.work.master.userData.pet = 1); sound.purr(); return say(MASTER[chats++ % MASTER.length]); }
@@ -391,6 +395,7 @@ async function start() {
   W.coffin.onStop = () => sound.slam();
   const wellRoom = startWell({ scene, W, small, say, sound });
   const flyRoom = startFlyover({ W, say, sound, calm, update: () => { if (STOPS[here].id === 'flyover' && !trip) plate(); } });
+  const rapidRoom = startRapid({ W, sound, calm, update: () => { if (STOPS[here].id === 'rapid' && !trip) plate(); } });
   let stones = null;
   startStones({ scene, W, say, sound, plate: t => { if (STOPS[here].id === 'physics' && !trip) $('plate').children[1].textContent = t; } }).then(s => { stones = s; s.active(STOPS[here].id === 'physics' && !trip); if (STOPS[here].id === 'physics') plate(); }).catch(e => { console.warn('Physics unavailable', e); STOPS[byId('physics')].text = 'My physics engine. This browser blocked the live demo, but the scroll has the details.'; if (STOPS[here].id === 'physics') plate(); });
 
@@ -548,7 +553,7 @@ async function start() {
     for (const b of W.cats) { b.getWorldPosition(at2); if (at2.distanceToSquared(c) < 900 && !calm) { let o = b; while (o && o.visible) o = o.parent; if (!o) moveCat(b, dt, time, c); } } // cats nobody can see hold still
     P.frame(dt); W.coffin.frame(dt, time, calm, P, camera); W.links.frame(dt, time, W.coffin.lift, camera, over, calm); setShine(calm ? -1 : time * .16 % 1.9 - .4);
     if (W.outside.visible) { D.frame(dt, time, c, calm); W.more.frame(dt, time, c, calm); } M.rooms.visible = true; if (M.group.visible) { const low = air === 'passages' || air === 'heights'; M.frame(dt, calm ? 0 : time, c, low && !glimpse(dt) ? beam : null, gazeV); if (!low && !trip) peek = null; if (!calm && cross && Math.random() < dt * .12) sound.drip(); } sound.wind?.(out2 ? .6 : 0);
-    if (!high && z < -5) { if (W.cell.projects.visible) W.projects.frame(dt, time); if (!inMine && c.x < 1 && z < -33) W.den.frame(dt, time); if (W.cell.sky.visible) flyRoom.frame(dt, time); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time, calm); } if (doors.length) placeExits();
+    if (!high && z < -5) { if (W.cell.projects.visible) W.projects.frame(dt, time); if (!inMine && c.x < 1 && z < -33) W.den.frame(dt, time); if (W.cell.sky.visible) flyRoom.frame(dt, time); if (W.cell.rapid.visible) rapidRoom.frame(dt); if (camera.position.x < -7 && (z > -34 || car || trip?.mine)) W.work.frame(dt, time, calm); } if (doors.length) placeExits();
     wellRoom.frame(dt, camera, time); stones?.frame(dt, camera); play?.frame(dt, camera, time);
     H.frame(dt, time);
     const pool = air === 'pool' ? W.maze.water : air === 'well' ? W.water : null; for (const w of [W.water, W.maze.water]) if (w !== pool || tier !== 'high') w.material.uniforms.mirror.value = 0;
@@ -593,7 +598,7 @@ async function start() {
   }
   document.addEventListener('visibilitychange', () => { last = n = slow = 0; }); // time away is not a slow frame
   requestAnimationFrame(loop);
-  Object.assign(window, { tomb: { go, visit, frame, act, turn, walk, enter, stand, setTier, get tier() { return tier; }, get ratio() { return ratio; }, get stats() { return stats; }, get unseen() { return unseen.length; }, get cross() { return cross; }, get facing() { return facing; }, get air() { return air; }, renderer, W, wellRoom, flyRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
+  Object.assign(window, { tomb: { go, visit, frame, act, turn, walk, enter, stand, setTier, get tier() { return tier; }, get ratio() { return ratio; }, get stats() { return stats; }, get unseen() { return unseen.length; }, get cross() { return cross; }, get facing() { return facing; }, get air() { return air; }, renderer, W, wellRoom, flyRoom, rapidRoom, finish, rideTo, STOPS, get car() { return car; }, camera, stop() { running = false; }, get stones() { return stones; }, get trip() { return trip; }, get play() { return play; }, byId } });
 }
 
 start().catch(e => { console.warn('3D view unavailable', e); plain(); });
