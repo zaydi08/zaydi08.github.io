@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Zayd Ibrahim</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Zayd Ibrahim is a CS student at UIUC. Tour the pyramid to find WikiPulse, Flyover, a physics engine, a basketball hoop and a very serious cat.">
+<meta name="description" content="Zayd Ibrahim is a CS student at UIUC. Tour the pyramid to find WikiPulse, Flyover, Rapid, a physics engine, a basketball hoop and a very serious cat.">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -123,6 +123,27 @@
     </dl>
     <p>Built with Python, NumPy, SciPy and Numba for the sound and the search, Parquet for flight data, MapLibre for the map and pywebview for the Mac app. GitHub Actions runs the tests and makes new flight files every day.</p>
     <p class="links"><a class="go" href="#flyover" data-stop="flyover">Try the demo</a> <a class="go" href="https://github.com/zaydi08/flyover">Code on GitHub</a></p>
+  </article>
+
+  <article id="rapid">
+    <h2>Rapid</h2>
+    <p class="lead">An AI chat that starts answering before you press send.</p>
+    <p>Rapid drafts the answer in the background while you type, then shows it the moment you hit Enter if your meaning hasn’t changed. It runs entirely on a laptop with open-weight models, so drafts never leave the computer.</p>
+    <table class="nums">
+      <tr><th>Measured</th><th>Baseline</th><th>Rapid</th></tr>
+      <tr><td>First words, long paste</td><td>5.17 s</td><td><b>0.26 s</b>, 20× faster</td></tr>
+      <tr><td>First words, early answer</td><td>0.13 s</td><td><b>0.01 s</b></td></tr>
+      <tr><td>Answer started in time*</td><td>37%, pause rule</td><td><b>74%</b>, trained model</td></tr>
+      <tr><td>Wrongly reused answers</td><td>–</td><td><b>0</b> of 48 held-out pairs</td></tr>
+    </table>
+    <p class="fine">M5 Pro laptop, January 2027. Long paste: 2,490 tokens. Early answer: scripted test. * Before send, against a 500 ms typing pause, with 1.47 wrong starts per message against 1.64. Cross-validated on 101 messages from one person. The pause rule runs the live app until a test on new messages.</p>
+    <h3>How it works</h3>
+    <p><b>It predicts when you’re done.</b> A 32M-parameter language model, trained on 52,744 pieces of public prompts, scores whether the text is complete. Typing rhythm and mouse movement refine the score.</p>
+    <p><b>It answers early, out of sight.</b> Gemma 4 26B starts on the draft and reads long pastes ahead. If the meaning changes, generation is cancelled.</p>
+    <p><b>It checks the meaning before reusing an answer.</b> Adding “please” keeps it. A new number, name or “not” always restarts it.</p>
+    <p><b>It was tested against a real baseline.</b> An earlier model lost to a simple pause rule on new messages, so the training was redesigned.</p>
+    <p>Built with Python, FastAPI, TypeScript, React, PyTorch, Hugging Face, XGBoost, Ollama, Gemma 4 and Ettin.</p>
+    <p class="links"><a class="go" href="#rapid" data-stop="rapid">Try the demo</a></p>
   </article>
 
   <article id="into">
