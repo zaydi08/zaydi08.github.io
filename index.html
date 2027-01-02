@@ -351,6 +351,20 @@
   </article>
   </div>
 </main>
+<script>
+  // Just after an update a browser can hold some old files and some new ones, which don't fit together, so nothing starts.
+  // Then fetch every file again and start over, once. If that doesn't help, show the plain page.
+  addEventListener('error', async e => {
+    if (window.tomb || !/\/js\/|\/lib\//.test(e.filename || e.target.src || '')) return;
+    const files = performance.getEntriesByType('resource').map(r => r.name).filter(n => n.startsWith(location.origin) && /\.(js|css)($|\?)/.test(n));
+    try {
+      if (Date.now() - (sessionStorage.again || 0) < 60000) throw 0;
+      sessionStorage.again = Date.now();
+      await Promise.all(files.map(f => fetch(f, { cache: 'reload' })));
+      location.reload();
+    } catch { document.documentElement.classList.add('plain'); }
+  }, true);
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
